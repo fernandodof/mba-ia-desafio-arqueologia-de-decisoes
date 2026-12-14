@@ -16,7 +16,7 @@ Needs Input: por que a empresa saiu da VPS, quem decidiu e quando. As fontes tê
 
 1. **Migrar a produção para a AWS** (a única opção registrada).
 
-Needs Input: nenhuma fonte cita outro provedor, a opção de ampliar a VPS nem a de ficar onde estava. Falta saber o que foi comparado e com que critério; quem poderia responder são as mesmas pessoas do item anterior.
+Needs Input: nenhuma fonte registra outra opção. Falta saber se alguma foi avaliada; quem poderia responder são as mesmas pessoas do item anterior.
 
 ## Decisão
 
@@ -45,7 +45,7 @@ Needs Input: o que a migração resolveu. A única reação registrada é `conte
 ### Diferenças entre os rastros e o código
 
 - `docs/ARQUITETURA.md:63` ainda descreve a produção numa VPS; o documento é de julho de 2019 (`docs/ARQUITETURA.md:3`). O estado posterior está em `docs/postmortems/2022-04-12-deploy-travado.md:27` — "Postgres gerenciado na AWS (RDS)" — e em `docs/postmortems/2022-04-12-deploy-travado.md:30` — "Redis gerenciado (ElastiCache) para fila e sessões".
-- O HEAD não tem arquivo de infraestrutura de produção. O que o repositório guarda da mudança é a remoção dos scripts da VPS.
+- O HEAD não tem script de deploy nem definição da infraestrutura da AWS. O que o repositório guarda da mudança é a remoção dos scripts da VPS.
 - Três commits próximos podem estar ligados à migração, mas nenhuma fonte faz a ligação: `69b2887` (2021-05-11, chore: configuração para rodar atrás do load balancer), `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio) e `3f8c39d` (2021-06-22, feat: rota de health check).
 
 ## Evidências

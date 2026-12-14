@@ -17,7 +17,7 @@ Com a segunda instância da aplicação atrás do balanceador (`contexto/slack/a
 
 1. **Sessão no Redis** (escolhida; a única opção registrada).
 
-Needs Input: nenhuma fonte cita outra opção, como guardar a sessão no banco ou prender o usuário a uma instância no balanceador. Falta saber se alguma foi avaliada; quem poderia responder: Rafael Lima, autor da decisão, e Thiago Fonseca, que cuidava do balanceador.
+Needs Input: nenhuma fonte registra outra opção. Falta saber se alguma foi avaliada; quem poderia responder: Rafael Lima, autor da decisão, e Thiago Fonseca, que cuidava do balanceador.
 
 ## Decisão
 

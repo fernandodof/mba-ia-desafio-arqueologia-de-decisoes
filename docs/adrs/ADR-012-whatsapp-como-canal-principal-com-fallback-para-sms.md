@@ -31,7 +31,7 @@ No HEAD: `app/Lembretes/Canais/WhatsAppCloud.php:21` (aceite do paciente), `app/
 
 Needs Input, em dois pontos:
 
-- **Por que o aceite do paciente é exigido.** `contexto/slack/geral.md:86` dá a regra, não o motivo. Quem poderia responder: Rafael Lima ou a DPO, Paula Mendes.
+- **Por que o aceite do paciente é exigido.** `contexto/slack/geral.md:86` dá a regra, não o motivo. Quem poderia responder: Rafael Lima.
 - **Por que o SMS ficou como fallback em vez de sair.** Nenhuma fonte discute a opção de desligar o SMS. Quem poderia responder: Rafael Lima.
 
 ## Consequências

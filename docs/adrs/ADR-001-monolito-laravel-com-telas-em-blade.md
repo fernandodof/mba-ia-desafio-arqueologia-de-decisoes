@@ -31,13 +31,13 @@ O documento de arquitetura de 2019 descreve o mesmo desenho (`docs/ARQUITETURA.m
 ### Positivas
 
 - Um projeto só, sem build de front-end: `docs/ARQUITETURA.md:11` — "Não existe front-end separado nem build de JavaScript". O commit `92b00f0` apagou `package.json` e `webpack.mix.js`.
-- O MVP entrou em produção no começo de julho, como combinado: `contexto/slack/arquitetura.md:9` (2019-07-01) — "MVP no ar pras três parceiras".
+- Fato posterior, sem ligação declarada com esta decisão: o MVP entrou em produção no começo de julho: `contexto/slack/arquitetura.md:9` (2019-07-01) — "MVP no ar pras três parceiras".
 
 ### Negativas
 
 - A ata registra que a escolha poderia ser revista: `contexto/atas/2019-04-02-kickoff-tecnico.md:43` — "pode fazer sentido rever no futuro se houver app ou front mais rico, mas não agora".
 - Quando o app do paciente entrou no escopo, em 2021, não havia API: `contexto/slack/arquitetura.md:81` — "vou precisar de uma API. hoje tudo é Blade, né?". A API foi criada dentro do mesmo monólito (ADR-005).
-- Needs Input: as fontes não registram outro custo desta decisão. Falta saber se o time sentiu alguma limitação do Blade no painel; quem poderia responder são Rafael Lima e Juliana Prado, que já saíram da empresa.
+- Needs Input: as fontes não registram outro custo desta decisão. Falta saber se o time sentiu alguma limitação do Blade no painel; quem poderia responder são Rafael Lima e Juliana Prado, que já saíram da empresa (`contexto/slack/arquitetura.md:171`, `contexto/slack/geral.md:109`).
 
 ## Evidências
 

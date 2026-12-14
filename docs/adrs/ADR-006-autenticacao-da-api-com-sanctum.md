@@ -12,12 +12,12 @@ A API do app do paciente (ADR-005) precisava de um jeito de autenticar o pacient
 
 ## Opções consideradas
 
-1. **JWT com o pacote tymon/jwt-auth.** Proposta em `contexto/slack/arquitetura.md:88` — "que eu usava no meu emprego anterior". Objeção: `contexto/slack/arquitetura.md:89` — "jwt stateless é chato de revogar. paciente perde o celular, clínica bloqueia o paciente, como derruba o token?". Os remendos citados (`contexto/slack/arquitetura.md:90` — "blacklist no cache, ou token curto com refresh") foram recusados: `contexto/slack/arquitetura.md:91` — "aí a gente reinventa sessão em cima de jwt".
+1. **JWT com um pacote de terceiros.** Proposta, com o nome do pacote, em `contexto/slack/arquitetura.md:88` — "que eu usava no meu emprego anterior". Objeção: `contexto/slack/arquitetura.md:89` — "jwt stateless é chato de revogar. paciente perde o celular, clínica bloqueia o paciente, como derruba o token?". As saídas citadas (`contexto/slack/arquitetura.md:90` — "blacklist no cache, ou token curto com refresh") foram recusadas: `contexto/slack/arquitetura.md:91` — "aí a gente reinventa sessão em cima de jwt".
 2. **Laravel Sanctum, com token opaco guardado no banco** (escolhida).
 
 ## Decisão
 
-`contexto/slack/arquitetura.md:93` — "fechado: REST, /api/v1, Sanctum com um token por dispositivo". Os motivos:
+`contexto/slack/arquitetura.md:93` — "Sanctum com um token por dispositivo". Os motivos:
 
 - `contexto/slack/arquitetura.md:91` — "token opaco guardado no banco, revogar é apagar a linha";
 - `contexto/slack/arquitetura.md:92` — "é oficial do laravel, menos uma dependência de terceiro".

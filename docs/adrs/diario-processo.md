@@ -46,6 +46,8 @@ Ferramentas de apoio e situação em 2026-12-14:
    - escreveu as 12 ADRs do mapeamento, uma por arquivo, com a mesma forma em todas: metadados em lista (status, data, âncora da data, relações com link), contexto, opções consideradas, decisão, consequências positivas e negativas e evidências. Conjunto, números, títulos, datas, status e relações são os da tabela-resumo do mapeamento;
    - regra de escrita: toda citação entre aspas vem colada depois da referência `caminho:linha` de onde saiu; onde a fonte não responde, entra `Needs Input` com o que falta saber e quem poderia responder;
    - antes do commit, um script descartável (fora do repositório) conferiu os 12 arquivos: nomes e numeração, ordem das datas, status, seções, 65 hashes com `git cat-file -e`, 66 trios de hash, data e assunto contra o `git log`, 301 caminhos contra `git log main -- <caminho>`, 226 referências `caminho:linha`, 154 citações contra a linha citada, a data de cada ADR contra as datas dos commits e rastros citados nela, 17 links de relação com reciprocidade, e o `git diff --stat` contra o base fora das pastas permitidas (vazio). O script foi testado com erros plantados (citação alterada, data de commit trocada, caminho inexistente, relação sem a recíproca) e acusou todos. Os erros pegos nesta etapa estão na seção de erros (itens 8 a 10).
+   - um segundo subagente, independente, revisou o commit `60a0bcf`. Segundo o relatório da revisão, ele rodou a própria conferência mecânica e leu cada linha de contexto, opções, decisão e consequências contra os rastros; os números do relatório são 65 hashes, 355 referências `caminho:linha`, 154 citações, 17 links de relação e cerca de 40 fatos de código ou de commit conferidos com `git show`. Não achou hash, caminho, data nem citação inventados; apontou uma prova que faltava, um commit errado, interpretações escritas como fato e palpites dentro de `Needs Input`;
+   - o primeiro subagente conferiu cada apontamento contra as fontes (`git show 8aad430`, `sed -n` nas linhas dos rastros, `ls docker`) antes de escrever; todos se confirmaram e foram aplicados em um commit novo, o mesmo que traz esta versão do diário. Também saíram das ADRs os textos com cara de caminho que não são do repositório (nome de pacote, imagem do compose, rotas da API dentro de citações). O script foi rodado de novo nos arquivos finais: 65 hashes, 66 trios de hash, data e assunto, 305 caminhos, 229 referências `caminho:linha`, 154 citações, 17 links, sem erro; o marcador `Needs Input` aparece 25 vezes. Os erros pegos pela revisão estão na seção de erros (itens 11 a 13).
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -68,6 +70,12 @@ Para fazer o merge do PR da issue nº 1 e implementar a issue nº 2 do mesmo jei
 
 ```
 faça o merge do PR, e faça o próximo issue da mesma forma
+```
+
+Para fazer o merge do PR da issue nº 2 e implementar a issue nº 3 (as ADRs) do mesmo jeito:
+
+```
+faça o merge do PR e faça o próximo issue
 ```
 
 ## Erros da IA que foram pegos
@@ -118,7 +126,7 @@ faça o merge do PR, e faça o próximo issue da mesma forma
 
 - **O que aconteceu:** o mapeamento dizia que a interface `CanalLembrete` foi descrita com um método e hoje tem três "por causa de 012". A IA do mapeamento comparou a mensagem do Slack com o HEAD e atribuiu a diferença inteira à decisão de 2023, sem abrir o arquivo como ele nasceu.
 - **Evidência que denunciou:** `git show 850b301:app/Lembretes/CanalLembrete.php` mostra a interface de 2020 já com dois métodos, `nome` e `enviar`; `git show 16d93d2 -- app/Lembretes/CanalLembrete.php` acrescenta só `aceita`.
-- **Correção:** a ADR-004 registra o fato conferido (dois métodos em `850b301`, o terceiro em `16d93d2`). O mapeamento não foi alterado nesta etapa; a diferença foi relatada à sessão principal.
+- **Correção:** a ADR-004 registra o fato conferido (dois métodos em `850b301`, o terceiro em `16d93d2`). O mapeamento não foi alterado no commit das ADRs (`60a0bcf`), só relatado à sessão principal; a entrada 004 dele foi corrigida no commit seguinte, o das correções da revisão.
 
 ### 9. Consequência com causa inventada (2026-12-14, subagente das ADRs)
 
@@ -131,3 +139,21 @@ faça o merge do PR, e faça o próximo issue da mesma forma
 - **O que aconteceu:** três marcações de `Needs Input` do rascunho traziam um palpite junto: na ADR-006, "a consulta ao banco a cada requisição autenticada" como custo possível do Sanctum; na ADR-009, o efeito de uma falha do Redis sobre o login; na ADR-012, três motivos possíveis para a exigência do aceite. Nenhum dos três vem de fonte.
 - **Evidência que denunciou:** a releitura contra a restrição do enunciado (`docs/adrs/ENUNCIADO.md:98`): riscos que o autor enxerga vão para o HLD, não para a ADR. Nenhuma linha dos rastros sustenta os três trechos.
 - **Correção:** os palpites foram apagados; as marcações ficaram só com o que falta saber e quem poderia responder.
+
+### 11. Variável de configuração atribuída ao commit errado (2026-12-14, subagente das ADRs; pego pelo subagente de revisão)
+
+- **O que aconteceu:** a ADR-004 dizia que `LEMBRETES_CANAL` foi criada em `ecca671`. A IA viu a variável no diff desse commit e não olhou o anterior.
+- **Evidência que denunciou:** `git show 8aad430 -- config/lembretes.php` cria o arquivo já com `env('LEMBRETES_CANAL', 'email')`; `ecca671` só muda o padrão para `sms` e acrescenta a variável ao `.env.example`.
+- **Correção:** a ADR-004 passou a citar os dois commits, cada um com o que fez.
+
+### 12. Leitura de uma resposta escrita como fato (2026-12-14, subagente das ADRs; pego pelo subagente de revisão)
+
+- **O que aconteceu:** na divergência da ADR-011, a IA escreveu que o que Thiago Fonseca "confirma em 2023 é que a conta caiu, não o motivo". A mensagem dele responde "sim" a uma frase que traz as duas coisas; dizer a qual das duas o "sim" se refere é interpretação. Na mesma seção, a frase "foi escrita no dia da decisão" citava só o cabeçalho da ata, que dá a data da reunião, não a da redação.
+- **Evidência que denunciou:** `contexto/slack/geral.md:104` contra `contexto/slack/geral.md:103`; e `contexto/slack/arquitetura.md:146`, a mensagem de 2022-05-20 que avisa que a ata do dia já estava no Notion, e que a ADR não citava.
+- **Correção:** a ADR-011 ficou só com os fatos (Thiago estava na reunião; a resposta de 2023 fala só da conta; a queda da conta é o efeito colateral que a ata atribui a ele) e ganhou a referência que prova a data da redação.
+
+### 13. Palpites que sobraram dentro de Needs Input (2026-12-14, subagente das ADRs; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o item 10 dizia que os palpites tinham sido apagados, mas a limpeza cobriu só três trechos. Ficaram alternativas que ninguém levantou nas fontes: "ampliar a VPS" na ADR-007, "um volume compartilhado" na ADR-008, "guardar a sessão no banco ou prender o usuário a uma instância" na ADR-009, e a DPO como alguém que poderia responder sobre o aceite na ADR-012.
+- **Evidência que denunciou:** nenhuma linha dos rastros cita essas opções; a busca por elas em `contexto/` e `docs/` não volta nada.
+- **Correção:** as quatro marcações ficaram na forma "nenhuma fonte registra outra opção; falta saber se alguma foi avaliada", com quem poderia responder. Depois da correção, uma busca por "por exemplo" e "como" nas ADRs foi lida linha a linha.

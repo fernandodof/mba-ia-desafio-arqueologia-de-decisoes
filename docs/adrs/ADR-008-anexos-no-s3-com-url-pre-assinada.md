@@ -10,7 +10,7 @@
 
 Desde 2019 os anexos ficavam no disco do servidor: `docs/ARQUITETURA.md:55` — "Exames e documentos enviados pela recepção ficam no disco local do servidor" (commit `33e9bfb`).
 
-Já na AWS (ADR-007), a aplicação ganhou uma segunda instância: `contexto/slack/arquitetura.md:113` — "a segunda instância da aplicação atrás do balanceador". No dia seguinte uma clínica reclamou que um exame enviado de manhã dava 404 (`contexto/slack/arquitetura.md:114`). A causa: `contexto/slack/arquitetura.md:116` — "upload caiu numa instância e o download na outra".
+Já na AWS (ADR-007), a aplicação ganhou uma segunda instância em 2021-08-09: `contexto/slack/arquitetura.md:113` (2021-08-10) — "subi ontem no fim do dia a segunda instância da aplicação atrás do balanceador". Em 2021-08-10 uma clínica reclamou que um exame enviado de manhã dava 404 (`contexto/slack/arquitetura.md:114`). A causa: `contexto/slack/arquitetura.md:116` — "upload caiu numa instância e o download na outra".
 
 ## Opções consideradas
 
@@ -18,11 +18,11 @@ Já na AWS (ADR-007), a aplicação ganhou uma segunda instância: `contexto/sla
 
 A outra medida citada foi provisória, não uma alternativa: `contexto/slack/arquitetura.md:119` — "tira a segunda instância por enquanto".
 
-Needs Input: o canal não registra outra opção de armazenamento (um volume compartilhado entre as instâncias, por exemplo) nem outra forma de entregar o arquivo. Falta saber se alguma foi avaliada; quem poderia responder: Rafael Lima, autor da decisão, e Thiago Fonseca, que criou o bucket.
+Needs Input: nenhuma fonte registra outra opção. Falta saber se alguma foi avaliada; quem poderia responder: Rafael Lima, autor da decisão, e Thiago Fonseca, que criou o bucket.
 
 ## Decisão
 
-`contexto/slack/arquitetura.md:121` — "anexos vão pro S3". O download passa a ser por URL temporária, e o motivo registrado para isso é: `contexto/slack/arquitetura.md:121` — "o arquivo nunca fica público". O bucket é privado (`contexto/slack/arquitetura.md:123` — "com bloqueio de acesso público e criptografia"). Os arquivos que já existiam foram copiados por um comando (`contexto/slack/arquitetura.md:128`, commit `220dd2e`).
+`contexto/slack/arquitetura.md:121` — "anexos vão pro S3". O download passa a ser por URL temporária, e a mensagem acrescenta: `contexto/slack/arquitetura.md:121` — "o arquivo nunca fica público". O bucket é privado (`contexto/slack/arquitetura.md:123` — "com bloqueio de acesso público e criptografia"). Os arquivos que já existiam foram copiados por um comando (`contexto/slack/arquitetura.md:128`, commit `220dd2e`).
 
 No HEAD: o disco em `app/Anexos/ArmazenamentoAnexos.php:14` e a URL temporária em `app/Anexos/ArmazenamentoAnexos.php:43`.
 
@@ -45,7 +45,7 @@ Needs Input: nenhuma fonte registra uma consequência negativa desta decisão. F
 
 ### Diferenças entre o rastro e o código
 
-- O rastro fala em MinIO no ambiente de desenvolvimento (`contexto/slack/arquitetura.md:125` — "minio no compose de dev"). Era assim em `72295a3`; o commit `23ac85a` (2025-07-08, chore(infra): bucket criado na subida do s3 local) trocou a imagem, e o HEAD tem `docker-compose.yml:72` — "image: adobe/s3mock:4.7.0".
+- O rastro fala em MinIO no ambiente de desenvolvimento (`contexto/slack/arquitetura.md:125` — "minio no compose de dev"). Era assim em `72295a3`; o commit `23ac85a` (2025-07-08, chore(infra): bucket criado na subida do s3 local) trocou a imagem, e o HEAD usa a imagem do S3Mock (`docker-compose.yml:72`).
 
 ## Evidências
 

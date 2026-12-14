@@ -25,12 +25,12 @@ Needs Input, em dois pontos:
 
 ## Decisão
 
-`contexto/slack/arquitetura.md:93` — "fechado: REST, /api/v1, Sanctum com um token por dispositivo". A API fica dentro do monólito, com a versão na URL (`contexto/slack/arquitetura.md:87` — "vai de URL. simples"). A autenticação é assunto da ADR-006.
+`contexto/slack/arquitetura.md:93` — "fechado: REST". A API fica dentro do monólito, com a versão na URL, no prefixo v1 (`contexto/slack/arquitetura.md:87` — "vai de URL. simples"). A autenticação é assunto da ADR-006.
 
 O motivo da versão explícita:
 
 - `contexto/slack/arquitetura.md:83` — "app de loja não dá pra forçar atualização, tem paciente que vai ficar meses com a versão velha instalada";
-- `contexto/slack/arquitetura.md:84` — "se mudar muito, vira /api/v2 e a v1 continua viva até o pessoal atualizar".
+- `contexto/slack/arquitetura.md:84` — "a v1 continua viva até o pessoal atualizar".
 
 No HEAD: o prefixo em `routes/api.php:8` e os controllers em `app/Http/Controllers/Api/V1/`.
 
@@ -38,8 +38,7 @@ No HEAD: o prefixo em `routes/api.php:8` e os controllers em `app/Http/Controlle
 
 ### Positivas
 
-- O contrato se manteve: `contexto/slack/arquitetura.md:157` (2023-08-01) — "o app 3.0 continua usando /api/v1, não precisou de v2". O HEAD só tem o prefixo `v1` (`routes/api.php:8`).
-- A troca de versão do framework em 2023 não mudou a API: `contexto/slack/arquitetura.md:155` — "a api não mudou nada pra fora, né?"; `contexto/slack/arquitetura.md:156` — "nada, só dependência".
+- O contrato se manteve: `contexto/slack/arquitetura.md:157` (2023-08-01) — "não precisou de v2". O HEAD só tem o prefixo `v1` (`routes/api.php:8`).
 
 ### Negativas
 

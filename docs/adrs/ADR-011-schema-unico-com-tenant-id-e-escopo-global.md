@@ -9,7 +9,7 @@
 
 ## Contexto
 
-Desde 2019 cada clínica tinha um schema próprio (ADR-002), e toda migration rodava schema por schema. Em 2022-04-12 um deploy levou cerca de 5h30 para passar pelos 380 schemas, com erro 500 para as clínicas ainda não migradas (`docs/postmortems/2022-04-12-deploy-travado.md:11`, `docs/postmortems/2022-04-12-deploy-travado.md:13`). A causa raiz apontada: `docs/postmortems/2022-04-12-deploy-travado.md:57` — "O tempo total é a soma do tempo de cada schema, e cresce com o número de clínicas."
+Desde 2019 cada clínica tinha um schema próprio (ADR-002), e toda migration rodava schema por schema. Em 2022-04-12 um deploy levou cerca de 5h30 para passar pelos 380 schemas, com erro 500 para as clínicas ainda não migradas (`docs/postmortems/2022-04-12-deploy-travado.md:11`, `docs/postmortems/2022-04-12-deploy-travado.md:13`). O primeiro dos três fatores da causa raiz (`docs/postmortems/2022-04-12-deploy-travado.md:55`): `docs/postmortems/2022-04-12-deploy-travado.md:57` — "O tempo total é a soma do tempo de cada schema, e cresce com o número de clínicas."
 
 O postmortem abriu a ação de avaliar o modelo (`docs/postmortems/2022-04-12-deploy-travado.md:80`), e a reunião de 2022-05-20 foi feita para cumpri-la (`contexto/atas/2022-05-20-reuniao-tenancy.md:12`). Os dois problemas que qualquer opção precisava resolver:
 
@@ -40,11 +40,11 @@ As fontes discordam sobre o motivo.
 
 **Fonte adotada: a ata.** Por quê:
 
-- foi escrita no dia da decisão por um participante da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:5`, `contexto/atas/2022-05-20-reuniao-tenancy.md:8`);
-- a mensagem do #geral é de 17 meses depois, e a nota que acompanha os rastros avisa: `contexto/LEIA-ME.md:15` — "As pessoas falam de memória.";
+- foi escrita no dia da decisão por um participante da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:5`, `contexto/atas/2022-05-20-reuniao-tenancy.md:8`): `contexto/slack/arquitetura.md:146` (2022-05-20) — "ata da reunião de hoje tá no Notion, com os responsáveis";
+- a mensagem do #geral é de quase 17 meses depois, e a nota que acompanha os rastros avisa: `contexto/LEIA-ME.md:15` — "As pessoas falam de memória.";
 - Helena Duarte, que afirma o motivo em 2023, não está na lista de participantes da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`);
-- Thiago Fonseca estava na reunião, e o que ele confirma em 2023 é que a conta caiu, o que é o efeito colateral que a própria ata já previa, não o motivo;
-- o postmortem de 2022-04-14, anterior à ata, aponta a mesma origem: o tempo de migration por schema (`docs/postmortems/2022-04-12-deploy-travado.md:57`).
+- Thiago Fonseca estava na reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`); a resposta dele em 2023 fala só da conta (`contexto/slack/geral.md:104`) e não repete o motivo; a queda da conta é o efeito colateral que ele mesmo citou em 2022 (`contexto/atas/2022-05-20-reuniao-tenancy.md:62`);
+- o postmortem de 2022-04-14, anterior à ata, traz o tempo de migration por schema como o primeiro dos três fatores da causa raiz (`docs/postmortems/2022-04-12-deploy-travado.md:55`, `docs/postmortems/2022-04-12-deploy-travado.md:57`).
 
 ## Consequências
 
@@ -52,7 +52,7 @@ As fontes discordam sobre o motivo.
 
 - A migration roda uma vez só e o deploy não tem estado misto (`contexto/atas/2022-05-20-reuniao-tenancy.md:55`). Os comandos `tenants:migrate` e `tenants:criar` foram apagados em `827b1b7`.
 - A migração dos dados em produção fechou sem diferença: `contexto/slack/arquitetura.md:147` (2022-06-27) — "janela de sábado concluída, contagens batendo em todas as tabelas".
-- Efeito colateral, que não foi motivo: `contexto/atas/2022-05-20-reuniao-tenancy.md:62` — "provavelmente dá para usar uma instância de RDS menor depois da migração"; confirmado depois em `contexto/slack/geral.md:104`.
+- Efeito colateral, que não foi motivo: `contexto/atas/2022-05-20-reuniao-tenancy.md:62` — "provavelmente dá para usar uma instância de RDS menor depois da migração"; em 2023, `contexto/slack/geral.md:104` — "a conta caiu bastante depois disso".
 
 ### Negativas
 
@@ -64,7 +64,7 @@ As fontes discordam sobre o motivo.
 
 - A ata diz que os jobs carregam o `tenant_id` no payload (`contexto/atas/2022-05-20-reuniao-tenancy.md:52`). No código foi o contrário: o job de lembrete recebia o id da clínica desde `2fb26b9` (2020), e o commit `827b1b7` tirou esse parâmetro. No HEAD o job recebe só o id do agendamento (`app/Jobs/EnviarLembreteAgendamento.php:23`).
 - Para a API, `827b1b7` criou um middleware que identificava a clínica por header (`app/Http/Middleware/IdentificarTenantPorCabecalho.php`, só no histórico). Duas semanas depois, `9356b12` o apagou e a clínica passou a vir do dono do token, como a ata descrevia (ver ADR-006).
-- Lacunas: a ata marca uma reunião de acompanhamento para 2022-06-03 (`contexto/atas/2022-05-20-reuniao-tenancy.md:88`) e um ensaio da migração (`contexto/atas/2022-05-20-reuniao-tenancy.md:84`); nenhum dos dois tem registro nas fontes.
+- Needs Input: a ata marca uma reunião de acompanhamento para 2022-06-03 (`contexto/atas/2022-05-20-reuniao-tenancy.md:88`) e um ensaio da migração (`contexto/atas/2022-05-20-reuniao-tenancy.md:84`); nenhum dos dois tem registro nas fontes. Falta saber o que a reunião tratou e o resultado do ensaio; quem poderia responder: Thiago Fonseca, responsável pelo ensaio.
 
 ## Evidências
 
