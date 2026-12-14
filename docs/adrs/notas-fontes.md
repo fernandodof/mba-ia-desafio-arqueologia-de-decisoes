@@ -66,6 +66,7 @@ Observação: o enunciado fala em histórico "de abril de 2019 a novembro de 202
   - 2021-08-10 a 2021-08-19: segunda instância, anexos e sessões (`:113-134`).
   - 2021-11 a 2022-12: avisos curtos, incluindo o deploy de 2022-04-12 (`:140-142`), o postmortem "no drive" (`:143`), a ação do postmortem feita (`:145`), a ata no Notion (`:146`) e a janela de sábado concluída (`:147`).
   - 2023-07-05 e 2023-08-01: Laravel 10 e PHP 8.2 em staging, `composer.lock` versionado, app 3.0 na `/api/v1` (`:154-158`).
+  - 2024-02-07: aviso de atualização do RDS, com cerca de 10 minutos de indisponibilidade (`:159-160`).
   - 2024-03-12 e 2024-03-13: instabilidade do provedor de SMS, timeouts e tentativas do job e do worker (`:162-169`).
   - 2024-06-28 em diante: saída do Rafael, chegada da Camila, compose de dev (`:171-178`).
 - Decisões que aparecem como fato consumado, sem discussão no canal: a migração da VPS para a AWS (`:105`, "pra registrar aqui") e a ida para Laravel 10 e PHP 8.2 (`:154`).
@@ -90,6 +91,13 @@ Observação: o enunciado fala em histórico "de abril de 2019 a novembro de 202
 - O que é: documento de arquitetura. "Última atualização: julho de 2019 (Rafael)" (`:3`). Commits que tocam o arquivo: `fd9a487` (2019-06-14) e `dd800dc` (2019-07-03).
 - Assuntos: visão geral e diagrama em texto (`:7-19`), banco de dados e clínicas (`:21-37`), agenda (`:39-45`), lembretes (`:47-51`), anexos (`:53-55`), autenticação (`:57-59`), infraestrutura (`:61-65`), próximos passos (`:67-70`).
 - Dá um motivo para o isolamento por schema, assunto que também está na ata de 2019: "existe por causa da LGPD [...] Essa foi a orientação do advogado da empresa" (`:28`).
+
+### README da aplicação (só no histórico)
+
+- O que é: o `README.md` da raiz como era antes do desafio. Não está no HEAD: o commit `683762f` o substituiu pelo enunciado. A última versão se lê com `git show c6caa5f:README.md`.
+- Commits que tocam o arquivo antes de `683762f`: `ec48c0a` (2019-07-24, Rafael Lima), `3d4d4ac` (2020-02-04), `d79772d` (2020-02-17), `dedbf7d` (2021-02-09), `cad4e26` (2021-06-08), `d179407` (2023-01-10), `8629f57` (2023-05-18), `a9de541` (2023-06-06), `40d1dc9` (2023-07-11) e `dafd64b` (2025-09-16, Camila Rocha, "docs: atualiza readme").
+- Assuntos da última versão: como rodar localmente com Docker Compose, tabela dos sete serviços do compose, usuários do seed, testes (banco `horalis_test`), lembretes, rotas da API v1 e comandos úteis.
+- O enunciado não o lista entre os rastros (`docs/adrs/ENUNCIADO.md:36`); chega-se a ele pelo histórico do git.
 
 ### `docs/postmortems/2022-04-12-deploy-travado.md`
 
@@ -118,7 +126,7 @@ Observação: o enunciado fala em histórico "de abril de 2019 a novembro de 202
 
 O que o documento diz e ainda bate com o HEAD: telas em Blade (`resources/views/`), CSS em `public/css/painel.css`, PostgreSQL (`config/database.php:18`), papéis admin, recepção e profissional (`app/Models/User.php:14-18`).
 
-A parte de produção do documento ("uma única VPS", `:63`) também diverge de rastros posteriores: `contexto/slack/arquitetura.md:105` registra o fim da migração para a AWS em 2021-06 e `docs/postmortems/2022-04-12-deploy-travado.md:27-31` descreve RDS, duas instâncias, ElastiCache e Sentry. O repositório não tem arquivo de infraestrutura de produção para conferir nenhuma das duas descrições.
+A parte de produção do documento ("uma única VPS", `:63`) também diverge de rastros posteriores: `contexto/slack/arquitetura.md:105` registra o fim da migração para a AWS em 2021-06 e `docs/postmortems/2022-04-12-deploy-travado.md:27-31` descreve RDS, duas instâncias, ElastiCache e Sentry. O HEAD não tem arquivo de infraestrutura de produção para conferir nenhuma das duas descrições. O histórico teve três, todos da VPS: `scripts/deploy.sh` e `scripts/crontab`, criados em `48fa4b5` (2019-06-25), e `scripts/supervisor/horalis-worker.conf`, criado em `e4cf1d5` (2020-02-12). Os três foram removidos em `cad4e26` (2021-06-08, "chore: remove script de deploy da vps").
 
 ### 3.2 Rastros entre si
 
@@ -127,12 +135,14 @@ A parte de produção do documento ("uma única VPS", `:63`) também diverge de 
 
 ### 3.3 Rastros de `contexto/` contra o código no HEAD
 
-- **Supervisor no worker.** "worker rodando no container `worker`, com supervisor reiniciando se cair" (`contexto/slack/arquitetura.md:42`, 2020-02-17). No HEAD não há ocorrência de "supervisor" em `docker/` nem em `docker-compose.yml`; o serviço `worker` roda `php artisan queue:work` direto (`docker-compose.yml:42`). A mensagem fala de produção; o compose é de desenvolvimento.
+- **Supervisor no worker.** "worker rodando no container `worker`, com supervisor reiniciando se cair" (`contexto/slack/arquitetura.md:42`, 2020-02-17). No HEAD não há ocorrência de "supervisor" em `docker/` nem em `docker-compose.yml`; o serviço `worker` roda `php artisan queue:work` direto (`docker-compose.yml:42`). A mensagem fala de produção; o compose é de desenvolvimento. O histórico teve uma configuração de supervisor para a VPS, `scripts/supervisor/horalis-worker.conf`, criada em `e4cf1d5` (2020-02-12) e removida em `cad4e26` (2021-06-08).
 - **MinIO no compose.** "o disco s3 (minio no compose de dev)" (`contexto/slack/arquitetura.md:125`, 2021-08-10). O HEAD usa a imagem `adobe/s3mock:4.7.0` (`docker-compose.yml:72`) e não há ocorrência de "minio".
 - **Header `X-Clinica`.** "o app manda o slug da clínica no login e no header X-Clinica, e o middleware ajusta o search_path antes do sanctum" (`contexto/slack/arquitetura.md:95`, 2021-02-18). No HEAD não há ocorrência de `X-Clinica` em `app/` nem em `routes/`; o slug vai no campo `clinica` do login (`app/Http/Controllers/Api/V1/AuthController.php:20-24`) e o tenant das rotas autenticadas vem do usuário do token (`app/Http/Middleware/IdentificarTenant.php`).
 - **E-mail como canal de lembrete.** "o e-mail vira só uma implementação dela [...] um canal pra todo mundo, configurado no .env" (`contexto/slack/arquitetura.md:56-59`, 2020-03-10). No HEAD, `app/Lembretes/Canais/` tem `LogCanal.php`, `SmsTwilio.php` e `WhatsAppCloud.php`, sem canal de e-mail, e a lista de canais é fixa em `config/lembretes.php:7`; o `.env` escolhe só o driver de cada canal (`.env.example:45,50`).
 - **Assinatura da interface.** A mensagem de 2020 descreve `CanalLembrete` com `enviar($paciente, $mensagem)` (`contexto/slack/arquitetura.md:56`); no HEAD a interface tem também `nome()` e `aceita()` (`app/Lembretes/CanalLembrete.php`).
 - **Uso de `DB::table`.** A ata de 2022 lista como mitigação a "revisão obrigatória de qualquer uso de `withoutGlobalScopes` ou `DB::table`" (`contexto/atas/2022-05-20-reuniao-tenancy.md:59`). No HEAD, `DB::table` aparece em `app/Console/Commands/CriptografarDadosPacientes.php:22-40`. Registro só a ocorrência; os rastros não dizem se foi revisada.
+- **`tenant_id` no payload dos jobs.** A ata de 2022 diz que "os jobs carregam o `tenant_id` no payload" (`contexto/atas/2022-05-20-reuniao-tenancy.md:52`) e tem a ação "Ajustar API `/api/v1` e jobs para carregar o tenant (token e payload)" (`:81`). No HEAD, o construtor do job recebe só `int $agendamentoId` (`app/Jobs/EnviarLembreteAgendamento.php:23`), e o escopo global só filtra quando há tenant ativo no contexto (`app/Tenancy/TenantScope.php:15`).
+- **Comando `anexos:migrar-para-s3`.** Citado em 2021-08-12 (`contexto/slack/arquitetura.md:128`). Não existe em `app/Console/Commands/` no HEAD. Existiu no histórico: `app/Console/Commands/MigrarAnexosParaS3.php`, criado em `220dd2e` (2021-08-12) e removido em `d7a7363` (2022-08-09, "chore: remove comandos de migração já executados").
 
 ### 3.4 Rastros que o HEAD confirma
 
@@ -142,6 +152,7 @@ Anotados porque poupam conferência nas próximas etapas:
 - `withoutOverlapping` e o comando `lembretes:enfileirar` (`contexto/slack/arquitetura.md:19,31`): `app/Console/Kernel.php:15`.
 - Casts `encrypted` em `cpf` e `notas_clinicas` e hash HMAC-SHA256 do CPF (`contexto/atas/2022-05-20-reuniao-tenancy.md:68-69`): `app/Models/Paciente.php:36`, `app/Models/Agendamento.php:52`, `app/Criptografia/HashCpf.php`.
 - Trait `BelongsToTenant` e middleware de identificação (`contexto/atas/2022-05-20-reuniao-tenancy.md:51-52`): `app/Tenancy/BelongsToTenant.php`, `app/Http/Middleware/IdentificarTenant.php`.
+- Testes de isolamento entre clínicas, listados como mitigação e como ação (`contexto/atas/2022-05-20-reuniao-tenancy.md:59`, `:83`): `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`.
 - Scout e Meilisearch revertidos (`contexto/slack/geral.md:80`): nenhuma ocorrência em `composer.json`, `app/`, `config/` ou `docker-compose.yml`.
 - WhatsApp primeiro e SMS de fallback, com aceite do paciente (`contexto/slack/geral.md:85-86`): `config/lembretes.php:7`, `app/Lembretes/CanalComFallback.php`, migration `database/migrations/2023_09_06_104000_add_aceita_whatsapp_to_pacientes_table.php`.
 - `composer.lock` versionado (`contexto/slack/arquitetura.md:156`): o arquivo existe na raiz.
@@ -188,9 +199,9 @@ No `.env.example`, os dois canais de lembrete vêm com driver `log` (`:45`, `:50
 
 Coisas que as fontes lidas até aqui não respondem. Ficam para as próximas etapas confirmarem no histórico do git ou marcarem como Needs Input.
 
-- Como é a produção hoje (instâncias, banco gerenciado, balanceador)? O que existe são mensagens de 2021 a 2024 e o postmortem de 2022; o repositório só tem o ambiente de desenvolvimento.
+- Como é a produção hoje (instâncias, banco gerenciado, balanceador)? O que existe são mensagens de 2021 a 2024 e o postmortem de 2022; o HEAD só tem o ambiente de desenvolvimento, e os arquivos de produção que o histórico teve (`scripts/`, removidos em `cad4e26`) são da VPS.
 - A migração da VPS para a AWS e a ida para Laravel 10 aparecem no Slack só como aviso. Há discussão ou motivo em algum commit?
 - Quando e por que saíram o canal de e-mail dos lembretes, o header `X-Clinica` e o MinIO do compose?
 - As ações do postmortem com prazo em abril de 2022 foram feitas? Só uma tem confirmação nos rastros (`contexto/slack/arquitetura.md:145`).
-- O que foi discutido na reunião de acompanhamento de 2022-06-03 e na call com a DPO de 2022-05-02, que não têm registro em `contexto/`?
+- O que foi discutido na reunião de acompanhamento de 2022-06-03 e na call com a DPO, que não têm registro em `contexto/`? A data da call, 2022-05-02, é deduzida: o e-mail de 2022-05-03 (`contexto/emails/2022-05-03-dpo-criptografia.md:7`) fala em "call de ontem" (`:12`).
 - A aplicação não foi executada nesta etapa; tudo na seção 4 vem da leitura dos arquivos.
