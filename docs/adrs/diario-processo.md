@@ -41,6 +41,12 @@ Ferramentas de apoio e situação em 2026-12-14:
    - um segundo subagente, independente, revisou o commit `33628dc`. Segundo o relatório da revisão, ele montou a própria lista de decisões a partir dos 163 commits e dos rastros antes de comparar, e chegou às mesmas 12 decisões e aos mesmos casos que não pedem ADR; conferiu hashes, caminhos e citações e não apontou correção obrigatória, só ajustes;
    - o primeiro subagente conferiu cada apontamento contra os diffs (`git show`) e os rastros antes de escrever, e aplicou todos em um commit novo, o mesmo que traz esta versão do diário: a ligação de `69b2887` com a migração para a AWS passou a ser "possível"; as justificativas de D2, D3 e D4 foram reescritas; o bug do fuso entrou como consequência negativa de 011; entraram evidências de código para duas relações (`850b301`) e para o `tenantId` do job (`827b1b7`); e as datas de 001 e 010 mudaram para 2019-04-01 e 2022-05-03, por decisão da sessão principal. O script de conferência foi rodado de novo no arquivo final.
 
+5. ADRs (issue nº 3), na branch `issue-3-adrs`:
+   - um subagente, seguindo a skill `ponytail`, leu o enunciado inteiro e o mapeamento, e releu todos os rastros com `cat -n` (as duas atas, o e-mail, os dois canais do Slack, `docs/ARQUITETURA.md`, o postmortem e `contexto/LEIA-ME.md`); conferiu data e assunto de cada commit com `git log -1 --date=short` e abriu com `git show` os commits usados como fato (`827b1b7`, `4e96d46`, `16d93d2`, `9356b12`, `850b301`, `23ac85a`, `ecca671`, entre outros);
+   - escreveu as 12 ADRs do mapeamento, uma por arquivo, com a mesma forma em todas: metadados em lista (status, data, âncora da data, relações com link), contexto, opções consideradas, decisão, consequências positivas e negativas e evidências. Conjunto, números, títulos, datas, status e relações são os da tabela-resumo do mapeamento;
+   - regra de escrita: toda citação entre aspas vem colada depois da referência `caminho:linha` de onde saiu; onde a fonte não responde, entra `Needs Input` com o que falta saber e quem poderia responder;
+   - antes do commit, um script descartável (fora do repositório) conferiu os 12 arquivos: nomes e numeração, ordem das datas, status, seções, 65 hashes com `git cat-file -e`, 66 trios de hash, data e assunto contra o `git log`, 301 caminhos contra `git log main -- <caminho>`, 226 referências `caminho:linha`, 154 citações contra a linha citada, a data de cada ADR contra as datas dos commits e rastros citados nela, 17 links de relação com reciprocidade, e o `git diff --stat` contra o base fora das pastas permitidas (vazio). O script foi testado com erros plantados (citação alterada, data de commit trocada, caminho inexistente, relação sem a recíproca) e acusou todos. Os erros pegos nesta etapa estão na seção de erros (itens 8 a 10).
+
 Próximas etapas: a registrar quando acontecerem.
 
 ## Prompts usados
@@ -107,3 +113,21 @@ faça o merge do PR, e faça o próximo issue da mesma forma
 - **O que aconteceu:** o PostgreSQL (D3) foi descartado com o argumento de que "a ADR seria só Needs Input", enquanto a migração para a AWS (007) foi mantida como ADR mesmo com o porquê e as alternativas inteiros em Needs Input. O mesmo argumento valia para descartar um e não o outro.
 - **Evidência que denunciou:** a comparação das duas entradas do próprio mapeamento, e a linha da ata: `contexto/atas/2019-04-02-kickoff-tecnico.md:47` registra o banco como coisa que "o Rafael já deixou configurado", não como escolha feita na reunião.
 - **Correção:** a justificativa de D3 passou a ser a falta de registro de que houve uma escolha, não a falta do porquê; D2 (VPS) e D4 (disco local e sessão em arquivo) foram revistos pelo mesmo critério. Em D4, "padrões do framework" valia para a sessão mas não para os anexos: `33e9bfb` criou um disco `anexos` próprio.
+
+### 8. Detalhe do mapeamento desmentido pelo código: de onde vieram os métodos da interface (2026-12-14, pego pelo subagente das ADRs)
+
+- **O que aconteceu:** o mapeamento dizia que a interface `CanalLembrete` foi descrita com um método e hoje tem três "por causa de 012". A IA do mapeamento comparou a mensagem do Slack com o HEAD e atribuiu a diferença inteira à decisão de 2023, sem abrir o arquivo como ele nasceu.
+- **Evidência que denunciou:** `git show 850b301:app/Lembretes/CanalLembrete.php` mostra a interface de 2020 já com dois métodos, `nome` e `enviar`; `git show 16d93d2 -- app/Lembretes/CanalLembrete.php` acrescenta só `aceita`.
+- **Correção:** a ADR-004 registra o fato conferido (dois métodos em `850b301`, o terceiro em `16d93d2`). O mapeamento não foi alterado nesta etapa; a diferença foi relatada à sessão principal.
+
+### 9. Consequência com causa inventada (2026-12-14, subagente das ADRs)
+
+- **O que aconteceu:** o primeiro rascunho da ADR-005 trazia, como consequência negativa, que a API caiu junto com o painel no incidente de 2022 "por estar no mesmo monólito". O fato (erro 500 no app) está no postmortem; a causa foi a IA que ligou.
+- **Evidência que denunciou:** a releitura do rascunho contra a fonte. `docs/postmortems/2022-04-12-deploy-travado.md:13` atribui o erro aos schemas ainda sem a coluna nova, não ao fato de a API morar no monólito; nenhuma fonte faz essa ligação.
+- **Correção:** o item saiu da ADR-005 e a seção ficou com `Needs Input`.
+
+### 10. Risco de hoje escrito como exemplo dentro de um Needs Input (2026-12-14, subagente das ADRs)
+
+- **O que aconteceu:** três marcações de `Needs Input` do rascunho traziam um palpite junto: na ADR-006, "a consulta ao banco a cada requisição autenticada" como custo possível do Sanctum; na ADR-009, o efeito de uma falha do Redis sobre o login; na ADR-012, três motivos possíveis para a exigência do aceite. Nenhum dos três vem de fonte.
+- **Evidência que denunciou:** a releitura contra a restrição do enunciado (`docs/adrs/ENUNCIADO.md:98`): riscos que o autor enxerga vão para o HLD, não para a ADR. Nenhuma linha dos rastros sustenta os três trechos.
+- **Correção:** os palpites foram apagados; as marcações ficaram só com o que falta saber e quem poderia responder.
