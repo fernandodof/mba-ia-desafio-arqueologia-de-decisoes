@@ -38,6 +38,8 @@ Ferramentas de apoio e situação em 2026-12-14:
    - cruzou o histórico com os rastros já inventariados em `notas-fontes.md`, relendo cada rastro com `cat -n` para tirar linha e citação do arquivo original;
    - resultado em `docs/adrs/mapeamento-decisoes.md`: 12 candidatos a ADR em ordem de data, 22 candidatos descartados com a justificativa pelos 3 Es, tabela-resumo e 12 dúvidas para o autor decidir;
    - antes do commit, um script descartável (fora do repositório) conferiu o arquivo: 98 hashes com `git cat-file -e`, os caminhos contra o HEAD ou `git log --oneline -- <caminho>`, 143 referências `caminho:linha` e 92 citações comparadas com a linha citada. As citações que o script não alcança (as que vêm antes da referência) foram conferidas com `sed -n` e `grep`. Os erros que essa conferência pegou estão na seção de erros (itens 3 a 5).
+   - um segundo subagente, independente, revisou o commit `33628dc`. Segundo o relatório da revisão, ele montou a própria lista de decisões a partir dos 163 commits e dos rastros antes de comparar, e chegou às mesmas 12 decisões e aos mesmos casos que não pedem ADR; conferiu hashes, caminhos e citações e não apontou correção obrigatória, só ajustes;
+   - o primeiro subagente conferiu cada apontamento contra os diffs (`git show`) e os rastros antes de escrever, e aplicou todos em um commit novo, o mesmo que traz esta versão do diário: a ligação de `69b2887` com a migração para a AWS passou a ser "possível"; as justificativas de D2, D3 e D4 foram reescritas; o bug do fuso entrou como consequência negativa de 011; entraram evidências de código para duas relações (`850b301`) e para o `tenantId` do job (`827b1b7`); e as datas de 001 e 010 mudaram para 2019-04-01 e 2022-05-03, por decisão da sessão principal. O script de conferência foi rodado de novo no arquivo final.
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -55,6 +57,11 @@ Para implementar a issue nº 1 com um subagente, revisar com outro e aplicar as 
 
 ```
 Ask a subagent to implement the first issue with /ponytail then another sub agent to make the reveiw with /ponytail-review  ask the first sub agent to make the fixes then create a PR
+```
+Para fazer o merge do PR da issue nº 1 e implementar a issue nº 2 do mesmo jeito (um subagente implementa, outro revisa, o primeiro corrige):
+
+```
+faça o merge do PR, e faça o próximo issue da mesma forma
 ```
 
 ## Erros da IA que foram pegos
@@ -88,3 +95,15 @@ Ask a subagent to implement the first issue with /ponytail then another sub agen
 - **O que aconteceu:** a primeira leitura do enunciado veio cortada pela ferramenta (a saída passou do limite e o miolo foi omitido), e a IA escreveu a primeira versão do mapeamento sem ter lido a seção "Critérios de aceite". Duas dúvidas saíram sem o que os critérios já respondem: a ordem entre ADRs do mesmo dia e o risco de registrar a prova de conceito do Meilisearch como ADR com status Rejected.
 - **Evidência que denunciou:** ao procurar a linha da regra dos 3 Es com `grep -n`, apareceu um trecho na linha 141 que a IA não tinha visto. `docs/adrs/ENUNCIADO.md:115` diz que decisões do mesmo dia podem vir em qualquer ordem, e `docs/adrs/ENUNCIADO.md:127` veta ADR "em nenhum status" para o que não é matéria de ADR.
 - **Correção:** a seção foi lida inteira e as dúvidas 1, 6, 7 e 12 do mapeamento passaram a citar os critérios.
+
+### 6. Commit ligado à migração para a AWS sem fonte que faça a ligação (2026-12-14, subagente do mapeamento; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o mapeamento (commit `33628dc`) usava `69b2887` como "primeiro sinal no histórico" da migração para a AWS, abria a janela da decisão nele e o listava como commit que a implementa. A IA ligou os dois porque as datas são próximas e a mensagem fala em load balancer.
+- **Evidência que denunciou:** o diff e a mensagem do commit. `git show 69b2887` só muda `$proxies` em `app/Http/Middleware/TrustProxies.php` e `LOG_CHANNEL` no `.env.example`; a mensagem é "chore: configuração para rodar atrás do load balancer", sem citar AWS, e nenhum rastro liga o commit à migração.
+- **Correção:** `69b2887` passou a "possivelmente ligado, sem fonte que faça a ligação", como já estavam `d93c79b` e `3f8c39d`. O commit firme da decisão é `cad4e26` (remove os scripts da VPS) e a janela começa no rastro de 2021-06-07.
+
+### 7. Justificativa dos 3 Es incoerente entre um descartado e uma ADR (2026-12-14, subagente do mapeamento; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o PostgreSQL (D3) foi descartado com o argumento de que "a ADR seria só Needs Input", enquanto a migração para a AWS (007) foi mantida como ADR mesmo com o porquê e as alternativas inteiros em Needs Input. O mesmo argumento valia para descartar um e não o outro.
+- **Evidência que denunciou:** a comparação das duas entradas do próprio mapeamento, e a linha da ata: `contexto/atas/2019-04-02-kickoff-tecnico.md:47` registra o banco como coisa que "o Rafael já deixou configurado", não como escolha feita na reunião.
+- **Correção:** a justificativa de D3 passou a ser a falta de registro de que houve uma escolha, não a falta do porquê; D2 (VPS) e D4 (disco local e sessão em arquivo) foram revistos pelo mesmo critério. Em D4, "padrões do framework" valia para a sessão mas não para os anexos: `33e9bfb` criou um disco `anexos` próprio.
