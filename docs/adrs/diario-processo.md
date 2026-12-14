@@ -33,6 +33,11 @@ Ferramentas de apoio e situação em 2026-12-14:
    - um subagente implementou a issue (commit `4f40847`): clone conferido como completo e hash do último commit do base anotado (`683762ff17c93179b597bb06c703a80d82d82d06`); leitura de `contexto/LEIA-ME.md` primeiro, depois atas, e-mail e os dois canais do Slack, `docs/ARQUITETURA.md` e o postmortem; leitura do código no HEAD (`app/`, `routes/`, `config/`, `database/migrations/`, `docker-compose.yml`, `docker/`); resultado em `docs/adrs/notas-fontes.md`;
    - um segundo subagente, independente, revisou o commit. Segundo o relatório da revisão, ele conferiu cerca de 178 referências `caminho:linha` e cerca de 30 citações, não achou fato errado e apontou omissões;
    - o primeiro subagente conferiu cada apontamento contra os arquivos e o histórico e aplicou as correções em um commit novo, o mesmo que traz esta versão do diário. Um apontamento chegou com um detalhe impreciso (dizia que os três arquivos de `scripts/` tinham sido criados em `e4cf1d5`); o `git log --diff-filter=A` mostra que `scripts/deploy.sh` e `scripts/crontab` são de `48fa4b5`, e foi isso que entrou nas notas.
+4. Mapeamento (issue nº 2), na branch `issue-2-mapeamento`:
+   - um subagente, seguindo a skill `ponytail`, leu os 163 commits até o base com `git log --reverse --date=short` (mensagens, autores, datas) e `git log --name-status` (arquivos criados, apagados e renomeados por commit), e abriu com `git show` os commits em que a mensagem não bastava (por exemplo `69b2887`, `827b1b7`, `9356b12`, `16d93d2`, `23ac85a`, `40d1dc9`); usou `git log -S` para achar onde termos como `X-Clinica`, `minio`, `mailhog` e `graphql` entraram e saíram;
+   - cruzou o histórico com os rastros já inventariados em `notas-fontes.md`, relendo cada rastro com `cat -n` para tirar linha e citação do arquivo original;
+   - resultado em `docs/adrs/mapeamento-decisoes.md`: 12 candidatos a ADR em ordem de data, 22 candidatos descartados com a justificativa pelos 3 Es, tabela-resumo e 12 dúvidas para o autor decidir;
+   - antes do commit, um script descartável (fora do repositório) conferiu o arquivo: 98 hashes com `git cat-file -e`, os caminhos contra o HEAD ou `git log --oneline -- <caminho>`, 143 referências `caminho:linha` e 92 citações comparadas com a linha citada. As citações que o script não alcança (as que vêm antes da referência) foram conferidas com `sed -n` e `grep`. Os erros que essa conferência pegou estão na seção de erros (itens 3 a 5).
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -65,3 +70,21 @@ Ask a subagent to implement the first issue with /ponytail then another sub agen
 - **O que aconteceu:** a primeira versão de `notas-fontes.md` (commit `4f40847`) afirmava, em dois lugares, que "o repositório" não tinha arquivo de infraestrutura de produção. A IA tinha olhado só o HEAD e generalizou para o repositório inteiro, que inclui o histórico.
 - **Evidência que denunciou:** o commit `cad4e26` (2021-06-08, "chore: remove script de deploy da vps") apaga `scripts/deploy.sh`, `scripts/crontab` e `scripts/supervisor/horalis-worker.conf`. Os dois primeiros foram criados em `48fa4b5` e o terceiro em `e4cf1d5`.
 - **Correção:** as duas frases passaram a dizer "o HEAD não tem", com os três caminhos e os commits citados. A mesma revisão levou a registrar o README da aplicação, que também só existe no histórico (`git show c6caa5f:README.md`).
+
+### 3. Citação "literal" copiada de outra nota, não da fonte (2026-12-14, subagente do mapeamento)
+
+- **O que aconteceu:** o mapeamento citava `docs/ARQUITETURA.md:63` como "uma única VPS", entre aspas. A IA copiou o trecho de `notas-fontes.md`, que trazia a mesma citação desde a etapa anterior, em vez de ir ao arquivo.
+- **Evidência que denunciou:** a conferência das aspas contra a linha citada. `sed -n 63p docs/ARQUITETURA.md` mostra "Produção roda numa única VPS".
+- **Correção:** a citação virou "numa única VPS" em `mapeamento-decisoes.md` e em `notas-fontes.md`.
+
+### 4. Números de linha estimados em vez de lidos (2026-12-14, subagente do mapeamento)
+
+- **O que aconteceu:** quatro referências saíram com a linha errada: `.env.example:20` para `QUEUE_CONNECTION` (deduzida do intervalo `:19-22` das notas) e três linhas de `docs/adrs/ENUNCIADO.md` contadas a olho numa saída de `sed -n 108,146p` (114, 118 e 126). É o mesmo tipo de erro do item 1.
+- **Evidência que denunciou:** o script de conferência acusou linha vazia nas três referências do enunciado; `grep -n` mostra `QUEUE_CONNECTION` na linha 21 e os três critérios nas linhas 115, 119 e 127.
+- **Correção:** as quatro referências foram trocadas pelos números do `grep -n`, e as citações foram conferidas de novo contra as linhas certas.
+
+### 5. Primeira versão escrita sem os critérios de aceite (2026-12-14, subagente do mapeamento)
+
+- **O que aconteceu:** a primeira leitura do enunciado veio cortada pela ferramenta (a saída passou do limite e o miolo foi omitido), e a IA escreveu a primeira versão do mapeamento sem ter lido a seção "Critérios de aceite". Duas dúvidas saíram sem o que os critérios já respondem: a ordem entre ADRs do mesmo dia e o risco de registrar a prova de conceito do Meilisearch como ADR com status Rejected.
+- **Evidência que denunciou:** ao procurar a linha da regra dos 3 Es com `grep -n`, apareceu um trecho na linha 141 que a IA não tinha visto. `docs/adrs/ENUNCIADO.md:115` diz que decisões do mesmo dia podem vir em qualquer ordem, e `docs/adrs/ENUNCIADO.md:127` veta ADR "em nenhum status" para o que não é matéria de ADR.
+- **Correção:** a seção foi lida inteira e as dúvidas 1, 6, 7 e 12 do mapeamento passaram a citar os critérios.

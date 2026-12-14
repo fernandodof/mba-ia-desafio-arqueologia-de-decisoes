@@ -126,7 +126,7 @@ Observação: o enunciado fala em histórico "de abril de 2019 a novembro de 202
 
 O que o documento diz e ainda bate com o HEAD: telas em Blade (`resources/views/`), CSS em `public/css/painel.css`, PostgreSQL (`config/database.php:18`), papéis admin, recepção e profissional (`app/Models/User.php:14-18`).
 
-A parte de produção do documento ("uma única VPS", `:63`) também diverge de rastros posteriores: `contexto/slack/arquitetura.md:105` registra o fim da migração para a AWS em 2021-06 e `docs/postmortems/2022-04-12-deploy-travado.md:27-31` descreve RDS, duas instâncias, ElastiCache e Sentry. O HEAD não tem arquivo de infraestrutura de produção para conferir nenhuma das duas descrições. O histórico teve três, todos da VPS: `scripts/deploy.sh` e `scripts/crontab`, criados em `48fa4b5` (2019-06-25), e `scripts/supervisor/horalis-worker.conf`, criado em `e4cf1d5` (2020-02-12). Os três foram removidos em `cad4e26` (2021-06-08, "chore: remove script de deploy da vps").
+A parte de produção do documento ("numa única VPS", `:63`) também diverge de rastros posteriores: `contexto/slack/arquitetura.md:105` registra o fim da migração para a AWS em 2021-06 e `docs/postmortems/2022-04-12-deploy-travado.md:27-31` descreve RDS, duas instâncias, ElastiCache e Sentry. O HEAD não tem arquivo de infraestrutura de produção para conferir nenhuma das duas descrições. O histórico teve três, todos da VPS: `scripts/deploy.sh` e `scripts/crontab`, criados em `48fa4b5` (2019-06-25), e `scripts/supervisor/horalis-worker.conf`, criado em `e4cf1d5` (2020-02-12). Os três foram removidos em `cad4e26` (2021-06-08, "chore: remove script de deploy da vps").
 
 ### 3.2 Rastros entre si
 
