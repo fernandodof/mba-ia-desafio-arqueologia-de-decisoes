@@ -12,7 +12,7 @@ Anotações de trabalho que vão alimentar o README final. Só entra aqui o que 
 
 Ferramentas de apoio e situação em 2026-12-14:
 
-- **Java:** OpenJDK 27.0.1.1, instalado pelo Homebrew. É keg-only: `java` puro não está no PATH; o binário é `/opt/homebrew/opt/openjdk/bin/java`.
+- **Java:** OpenJDK 27.0.1.1, instalado pelo Homebrew. É keg-only, então o binário fica em `/opt/homebrew/opt/openjdk/bin/java`; esse diretório foi adicionado ao PATH no `~/.zshrc`.
 - **PlantUML:** versão 1.2026.10, baixada das releases oficiais do PlantUML no GitHub para `~/.local/share/plantuml/plantuml.jar`, fora do repositório. O SHA-256 do arquivo baixado (`e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686`) é o mesmo que a página da release informa. Comandos usados:
 
   ```
