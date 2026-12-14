@@ -22,7 +22,7 @@ O motivo é o isolamento pedido pelo advogado: `docs/ARQUITETURA.md:28` — "O i
 
 Como foi implementado (2019): um middleware troca o `search_path` da conexão (`docs/ARQUITETURA.md:32`, commit `7a4da6a`); as migrations das tabelas da clínica ficam numa pasta própria e rodam em todos os schemas com o comando `tenants:migrate` (`docs/ARQUITETURA.md:33`, commit `797ec44`); o comando `tenants:criar` cria o schema de uma clínica nova (`docs/ARQUITETURA.md:35`, commit `47031f4`).
 
-Esta decisão foi substituída em 2022 pela ADR-011. O código dela saiu do repositório em `827b1b7` (2022-06-28, refactor: remove schema por clínica).
+Esta decisão foi substituída em 2022 pela ADR-011. O código dela saiu do repositório em dois commits: `08fab1a` (2022-06-09, feat: tabelas da clínica no schema public com tenant_id) levou as migrations de `database/migrations/tenant` para a pasta comum, e `827b1b7` (2022-06-28, refactor: remove schema por clínica) apagou o middleware, o gerenciador de schemas e os dois comandos.
 
 ## Consequências
 
@@ -35,12 +35,12 @@ Esta decisão foi substituída em 2022 pela ADR-011. O código dela saiu do repo
 
 - Foi preciso construir ferramentas próprias: `contexto/atas/2019-04-02-kickoff-tecnico.md:62` — "vai ser preciso um jeito de rodar as migrations em todos os schemas e de criar o schema quando uma clínica nova entrar".
 - Uma migration de tabela da clínica posta na pasta comum cria a tabela só no schema público e a tela quebra (`docs/ARQUITETURA.md:37`).
-- Tabelas que não são de uma clínica só passaram a exigir a pergunta de onde ficam: `contexto/slack/arquitetura.md:26` (2020, tabela de jobs) — "em qual schema essa tabela ficaria"; `contexto/slack/arquitetura.md:94` (2021, tokens da API) — "o paciente loga antes de a gente saber a clínica".
+- A pergunta sobre em qual schema fica uma tabela nova aparece duas vezes nas fontes: `contexto/slack/arquitetura.md:26` (2020, tabela de jobs) — "em qual schema essa tabela ficaria"; `contexto/slack/arquitetura.md:94` (2021, tokens da API) — "o paciente loga antes de a gente saber a clínica".
 - O tempo de migration cresceu com o número de clínicas: `docs/postmortems/2022-04-12-deploy-travado.md:57` — "O tempo total é a soma do tempo de cada schema, e cresce com o número de clínicas."
 
 ## Evidências
 
-- Commits: `3b304c1` (2019-05-06, wip tenancy); `7a4da6a` (2019-05-08, schema por clinica: migrations da clinica separadas e search_path no middleware); `797ec44` (2019-05-10, comando tenants:migrate); `a9fcba1` (2019-05-14, ajustes na agenda pra funcionar com o schema da clinica); `47031f4` (2019-05-17, comando pra criar clinica nova (tenants:criar)); remoção em `827b1b7` (2022-06-28, refactor: remove schema por clínica).
+- Commits: `3b304c1` (2019-05-06, wip tenancy); `7a4da6a` (2019-05-08, schema por clinica: migrations da clinica separadas e search_path no middleware); `797ec44` (2019-05-10, comando tenants:migrate); `a9fcba1` (2019-05-14, ajustes na agenda pra funcionar com o schema da clinica); `47031f4` (2019-05-17, comando pra criar clinica nova (tenants:criar)); remoção em `08fab1a` (2022-06-09, feat: tabelas da clínica no schema public com tenant_id) e `827b1b7` (2022-06-28, refactor: remove schema por clínica).
 - Arquivos só no histórico (não existem no HEAD): `app/Http/Middleware/DefinirSchemaTenant.php`, `app/Tenancy/GerenciadorSchemas.php`, `app/Console/Commands/TenantsMigrate.php`, `app/Console/Commands/CriarTenant.php`, pasta `database/migrations/tenant`.
 - Arquivo no HEAD: `database/migrations/2019_05_06_140000_create_tenants_table.php`.
 - Rastros: `contexto/atas/2019-04-02-kickoff-tecnico.md:55` (orientação do advogado), `contexto/atas/2019-04-02-kickoff-tecnico.md:57` (decisão), `contexto/atas/2019-04-02-kickoff-tecnico.md:59`, `contexto/atas/2019-04-02-kickoff-tecnico.md:60` (alternativa), `docs/ARQUITETURA.md:28`, `docs/ARQUITETURA.md:32`, `docs/ARQUITETURA.md:33`, `docs/ARQUITETURA.md:35`, `docs/ARQUITETURA.md:37`.

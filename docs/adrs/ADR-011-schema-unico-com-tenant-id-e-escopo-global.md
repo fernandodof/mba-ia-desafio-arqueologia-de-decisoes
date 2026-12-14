@@ -43,7 +43,7 @@ As fontes discordam sobre o motivo.
 - foi escrita no dia da decisão por um participante da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:5`, `contexto/atas/2022-05-20-reuniao-tenancy.md:8`): `contexto/slack/arquitetura.md:146` (2022-05-20) — "ata da reunião de hoje tá no Notion, com os responsáveis";
 - a mensagem do #geral é de quase 17 meses depois, e a nota que acompanha os rastros avisa: `contexto/LEIA-ME.md:15` — "As pessoas falam de memória.";
 - Helena Duarte, que afirma o motivo em 2023, não está na lista de participantes da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`);
-- Thiago Fonseca estava na reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`); a resposta dele em 2023 fala só da conta (`contexto/slack/geral.md:104`) e não repete o motivo; a queda da conta é o efeito colateral que ele mesmo citou em 2022 (`contexto/atas/2022-05-20-reuniao-tenancy.md:62`);
+- Thiago Fonseca estava na reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`); a resposta dele em 2023 (`contexto/slack/geral.md:104`) diz "sim" a uma frase que traz a queda do custo e o motivo, e acrescenta só a queda da conta; a queda da conta é o efeito colateral que ele mesmo citou em 2022 (`contexto/atas/2022-05-20-reuniao-tenancy.md:62`);
 - o postmortem de 2022-04-14, anterior à ata, traz o tempo de migration por schema como o primeiro dos três fatores da causa raiz (`docs/postmortems/2022-04-12-deploy-travado.md:55`, `docs/postmortems/2022-04-12-deploy-travado.md:57`).
 
 ## Consequências
@@ -56,7 +56,7 @@ As fontes discordam sobre o motivo.
 
 ### Negativas
 
-- O isolamento passou a depender do código. Risco discutido na reunião: `contexto/atas/2022-05-20-reuniao-tenancy.md:59` — "pode trazer dados de outra clínica". Mitigação registrada na mesma linha: testes de isolamento (`tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`, commit `f61f605`) e revisão obrigatória de consultas que fujam do escopo.
+- Risco discutido na reunião, o de uma consulta que fuja do escopo global: `contexto/atas/2022-05-20-reuniao-tenancy.md:59` — "pode trazer dados de outra clínica". Mitigação registrada na mesma linha: testes de isolamento entre clínicas (`tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`, commit `f61f605`) e revisão obrigatória de qualquer uso de `withoutGlobalScopes` ou `DB::table`.
 - `contexto/atas/2022-05-20-reuniao-tenancy.md:60` — "a separação física deixa de existir, o que aumenta o peso dos dados sensíveis em texto claro". Mitigação: a condição da ADR-010.
 - A reescrita do comando de lembretes em `827b1b7` trocou a comparação de horário feita em PHP por uma feita no Postgres, e os lembretes passaram a sair adiantados: `contexto/slack/geral.md:25` (2022-11-08) — "os lembretes estão saindo 3 horas adiantados". A origem foi confirmada no canal: `contexto/slack/geral.md:32` — "isso veio na reescrita do comando na unificação, em junho?"; `contexto/slack/geral.md:33` — "veio. lembrete de 24h chegando 27h antes ninguém percebe". Corrigido em `81c9949` (2022-11-08, fix: lembretes saindo 3h adiantados).
 

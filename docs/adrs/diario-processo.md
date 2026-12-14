@@ -9,6 +9,7 @@ Anotações de trabalho que vão alimentar o README final. Só entra aqui o que 
 | Claude Code (sessão principal) | Recebe os prompts do autor, copia o enunciado, cria as issues e coordena os subagentes |
 | Claude Code, subagente de implementação, seguindo a skill `ponytail` | Leitura das fontes (rastros, código no HEAD, metadados do git), redação de `docs/adrs/notas-fontes.md` e deste diário, conferência de caminhos e hashes pelo terminal, correções pedidas pela revisão |
 | Claude Code, subagente de revisão independente, seguindo a skill `ponytail-review` | Revisão do commit `4f40847` contra os arquivos e o histórico |
+| Claude Code, subagente de validação (issue nº 4), seguindo a skill `ponytail` | Conferência das 12 ADRs contra as fontes por quem não as escreveu, e o script `docs/adrs/verifica-adrs.py` |
 
 Ferramentas de apoio e situação em 2026-12-14:
 
@@ -48,6 +49,14 @@ Ferramentas de apoio e situação em 2026-12-14:
    - antes do commit, um script descartável (fora do repositório) conferiu os 12 arquivos: nomes e numeração, ordem das datas, status, seções, 65 hashes com `git cat-file -e`, 66 trios de hash, data e assunto contra o `git log`, 301 caminhos contra `git log main -- <caminho>`, 226 referências `caminho:linha`, 154 citações contra a linha citada, a data de cada ADR contra as datas dos commits e rastros citados nela, 17 links de relação com reciprocidade, e o `git diff --stat` contra o base fora das pastas permitidas (vazio). O script foi testado com erros plantados (citação alterada, data de commit trocada, caminho inexistente, relação sem a recíproca) e acusou todos. Os erros pegos nesta etapa estão na seção de erros (itens 8 a 10).
    - um segundo subagente, independente, revisou o commit `60a0bcf`. Segundo o relatório da revisão, ele rodou a própria conferência mecânica e leu cada linha de contexto, opções, decisão e consequências contra os rastros; os números do relatório são 65 hashes, 355 referências `caminho:linha`, 154 citações, 17 links de relação e cerca de 40 fatos de código ou de commit conferidos com `git show`. Não achou hash, caminho, data nem citação inventados; apontou uma prova que faltava, um commit errado, interpretações escritas como fato e palpites dentro de `Needs Input`;
    - o primeiro subagente conferiu cada apontamento contra as fontes (`git show 8aad430`, `sed -n` nas linhas dos rastros, `ls docker`) antes de escrever; todos se confirmaram e foram aplicados em um commit novo, o mesmo que traz esta versão do diário. Também saíram das ADRs os textos com cara de caminho que não são do repositório (nome de pacote, imagem do compose, rotas da API dentro de citações). O script foi rodado de novo nos arquivos finais: 65 hashes, 66 trios de hash, data e assunto, 305 caminhos, 229 referências `caminho:linha`, 154 citações, 17 links, sem erro; o marcador `Needs Input` aparece 25 vezes. Os erros pegos pela revisão estão na seção de erros (itens 11 a 13).
+
+6. Validação (issue nº 4), na branch `issue-4-validacao`:
+   - um subagente novo, que não escreveu as ADRs, seguindo a skill `ponytail`, leu o enunciado inteiro, as 12 ADRs e todos os rastros com número de linha, e o diff do commit `c387feb` (as correções da revisão anterior, que ninguém tinha reconferido);
+   - conferência mecânica: escreveu um script próprio, `docs/adrs/verifica-adrs.py` (python3 sem dependências, roda da raiz, sai com código 1 se algo falhar), e comparou o resultado com o dos scripts descartáveis das etapas anteriores. Ele confere nomes e numeração, ordem das datas, status, seções, grafia de `Needs Input`, relações (termos do curso, link que resolve, reciprocidade, status Superseded), hashes com `git cat-file -e`, data e assunto escritos ao lado de cada hash, caminhos com `git log main --oneline -- <caminho>` (extraídos do texto inteiro, dentro ou fora de crases e de aspas), cada `arquivo:linha`, a data escrita ao lado de uma referência, a data da ADR contra as datas dos commits e rastros citados nela, e cada citação entre aspas contra a linha citada. Resultado nas 12 ADRs depois das correções: 64 hashes, 25 pares de data e assunto, 115 caminhos, 363 referências `arquivo:linha`, 155 citações e 17 relações, sem falha;
+   - prova de que o script discrimina: numa cópia das ADRs fora do repositório foram plantados 14 erros (hash inexistente, caminho inventado dentro e fora de crases, data sem âncora, citação alterada, linha trocada, relação sem recíproca, termo de relação fora do curso, status trocado, seção renomeada, grafia de `Needs Input`, data de commit errada, data de mensagem errada e arquivo fora da numeração); o script acusou os 14 e saiu com código 1;
+   - conferência que o script não faz: cada afirmação sobre o que um commit fez foi comparada com o commit (34 commits com `git show --name-status`, e o diff aberto onde a ADR afirma o conteúdo), e cada motivo, alternativa e consequência das 12 ADRs foi lido contra a linha citada e as vizinhas. As 12 ADRs foram lidas inteiras, não por amostra;
+   - resultado: nenhum hash, caminho, linha, data ou citação errado; um fato impreciso na ADR-002, sete frases com leitura que a fonte não faz e um rótulo que faltava na ADR-001, corrigidos (itens 14 a 16 abaixo). Conjunto, números, títulos, datas, status e relações não foram alterados;
+   - os 3 Es: nenhuma das 12 registra um caso que o mapeamento descartou (formatador, teste de busca revertido, troca de versão do framework, ajuste de timeout, correção de fuso). A ADR-009 é a mais fraca no critério estrutural (a troca foi uma linha de configuração, `contexto/slack/arquitetura.md:126`) e ficou relatada à sessão principal como dúvida, sem alteração.
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -157,3 +166,33 @@ faça o merge do PR e faça o próximo issue
 - **O que aconteceu:** o item 10 dizia que os palpites tinham sido apagados, mas a limpeza cobriu só três trechos. Ficaram alternativas que ninguém levantou nas fontes: "ampliar a VPS" na ADR-007, "um volume compartilhado" na ADR-008, "guardar a sessão no banco ou prender o usuário a uma instância" na ADR-009, e a DPO como alguém que poderia responder sobre o aceite na ADR-012.
 - **Evidência que denunciou:** nenhuma linha dos rastros cita essas opções; a busca por elas em `contexto/` e `docs/` não volta nada.
 - **Correção:** as quatro marcações ficaram na forma "nenhuma fonte registra outra opção; falta saber se alguma foi avaliada", com quem poderia responder. Depois da correção, uma busca por "por exemplo" e "como" nas ADRs foi lida linha a linha.
+
+### 14. "O código saiu do repositório" atribuído a um commit só (2026-12-14, subagente das ADRs; pego pelo subagente de validação)
+
+- **O que aconteceu:** a ADR-002 dizia que o código do schema por clínica saiu do repositório em `827b1b7` e listava a pasta `database/migrations/tenant` entre os arquivos só do histórico, sem dizer quando ela saiu. A IA tomou a mensagem do commit ("remove schema por clínica") pelo conteúdo dele.
+- **Evidência que denunciou:** `git show --name-status -M 08fab1a` mostra as 15 migrations saindo de `database/migrations/tenant` para `database/migrations` em 2022-06-09; `git show --name-status 827b1b7` apaga o middleware, o gerenciador de schemas e os dois comandos, e não toca na pasta.
+- **Correção:** a ADR-002 passou a citar os dois commits, cada um com o que fez.
+
+### 15. Rótulos e leituras que a fonte não faz, alguns em trechos já revisados (2026-12-14, subagente das ADRs; pego pelo subagente de validação)
+
+- **O que aconteceu:** seis frases diziam mais do que a linha citada:
+  - ADR-011, "O isolamento passou a depender do código." antes do risco de `contexto/atas/2022-05-20-reuniao-tenancy.md:59`; a ata fala de uma consulta que fuja do escopo global, e a mitigação estava resumida como "consultas que fujam do escopo" em vez do que a linha diz;
+  - ADR-011, a resposta de Thiago Fonseca em 2023 descrita como "fala só da conta e não repete o motivo", omitindo que ela começa com "sim" (`contexto/slack/geral.md:104`). É o mesmo trecho do item 12: a correção anterior tirou uma interpretação e deixou outra;
+  - ADR-006, "um header a mais em toda chamada"; `contexto/slack/arquitetura.md:95` diz "no login e no header X-Clinica", sem "toda chamada";
+  - ADR-007, a ata "anota a hospedagem como coisa já resolvida"; `contexto/atas/2019-04-02-kickoff-tecnico.md:48` só a lista;
+  - ADR-002, "Tabelas que não são de uma clínica só passaram a exigir a pergunta de onde ficam"; as duas linhas citadas trazem a pergunta, não a classificação das tabelas;
+  - ADR-004, o número de faltas de 2023 "não é comparável" ao de 2020; a comparação é juízo de quem escreveu.
+- **Evidência que denunciou:** a leitura de cada frase contra a linha citada e as vizinhas (`cat -n` dos rastros).
+- **Correção:** cada frase ficou só com o que a linha diz. Na ADR-004 entraram os dois fatos (40 clínicas do piloto em `contexto/slack/geral.md:87`; uma clínica em `contexto/slack/arquitetura.md:47`) no lugar do juízo. Na ADR-001, o item sobre a falta de API em 2021 ganhou o rótulo "fato posterior, que nenhuma fonte comenta como custo", igual ao usado nas outras ADRs.
+
+### 16. Palpite com ressalva fora de Needs Input (2026-12-14, subagente das ADRs; pego pelo subagente de validação)
+
+- **O que aconteceu:** a ADR-007 dizia que três commits (`69b2887`, `d93c79b`, `3f8c39d`) "podem estar ligados à migração, mas nenhuma fonte faz a ligação". É o palpite do item 6, que sobreviveu com uma ressalva.
+- **Evidência que denunciou:** as mensagens e os diffs dos três commits (`git show`), que não citam a AWS nem a migração.
+- **Correção:** o trecho virou `Needs Input`, dizendo o que falta saber e quem poderia responder (os autores dos commits, tirados do `git log`).
+
+### 17. Conferência que não podia falhar no script de validação (2026-12-14, subagente de validação; pego por ele mesmo)
+
+- **O que aconteceu:** a primeira versão de `verifica-adrs.py` tinha uma conferência "numeração" que comparava a lista de números com ela mesma: os números eram gerados pela posição do arquivo, não lidos do nome, então o resultado era sempre "sem falha".
+- **Evidência que denunciou:** o teste com erros plantados. O arquivo renomeado para fora da sequência foi acusado pela conferência "nome", e a "numeração" continuou passando.
+- **Correção:** a linha foi apagada; a conferência "nome" já compara o número do arquivo com a posição dele na lista, o que cobre buraco e repetição.

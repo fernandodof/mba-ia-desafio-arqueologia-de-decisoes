@@ -45,7 +45,7 @@ No HEAD: `app/Lembretes/CanalLembrete.php:7`, `app/Lembretes/Canais/SmsTwilio.ph
 
 - Custo por mensagem e leitura menor que a do WhatsApp, dito em 2023: `contexto/slack/geral.md:94` — "é caro por mensagem e paciente lê muito menos que whatsapp".
 - Fato, que nenhuma fonte comenta como custo: em 2024 a instabilidade do provedor prendeu e repetiu lembretes: `contexto/slack/arquitetura.md:162` (2024-03-12) — "o provedor de SMS ficou instável (Twilio estourando timeout direto) e vi job de lembrete preso e alguns repetidos".
-- Needs Input: nenhuma fonte mede as faltas depois do SMS de 2020. O número de 2023 em `contexto/slack/geral.md:94` — "o SMS é o 18% do piloto" — vem de outro conjunto de clínicas e não é comparável ao de `contexto/slack/arquitetura.md:47`.
+- Needs Input: nenhuma fonte mede as faltas depois do SMS de 2020. O número de 2023 em `contexto/slack/geral.md:94` — "o SMS é o 18% do piloto" — é das 40 clínicas do piloto (`contexto/slack/geral.md:87`); o de `contexto/slack/arquitetura.md:47` é de uma clínica só, em 2020.
 
 ### Diferenças entre o rastro e o código
 

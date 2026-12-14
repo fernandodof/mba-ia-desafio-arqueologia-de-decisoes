@@ -6,7 +6,7 @@
 
 ## Contexto
 
-Em 2019 a produção rodava num servidor só: `docs/ARQUITETURA.md:63` — "Produção roda numa única VPS: nginx, PHP-FPM, PostgreSQL e o cron no mesmo servidor". A ata do kickoff anota a hospedagem como coisa já resolvida: `contexto/atas/2019-04-02-kickoff-tecnico.md:48` — "uma VPS contratada pelo Rafael". O deploy era feito por um script (`scripts/deploy.sh`, commit `48fa4b5`).
+Em 2019 a produção rodava num servidor só: `docs/ARQUITETURA.md:63` — "Produção roda numa única VPS: nginx, PHP-FPM, PostgreSQL e o cron no mesmo servidor". A ata do kickoff registra a hospedagem: `contexto/atas/2019-04-02-kickoff-tecnico.md:48` — "uma VPS contratada pelo Rafael". O deploy era feito por um script (`scripts/deploy.sh`, commit `48fa4b5`).
 
 Em 2021-06-07 a migração aparece nas fontes já concluída: `contexto/slack/arquitetura.md:105` — "a migração da VPS pra AWS terminou na sexta". A discussão que levou a ela não está nas fontes. A nota que acompanha os rastros avisa: `contexto/LEIA-ME.md:13` — "Há decisões que aparecem só depois de tomadas, sem a discussão que levou até elas."
 
@@ -46,7 +46,7 @@ Needs Input: o que a migração resolveu. A única reação registrada é `conte
 
 - `docs/ARQUITETURA.md:63` ainda descreve a produção numa VPS; o documento é de julho de 2019 (`docs/ARQUITETURA.md:3`). O estado posterior está em `docs/postmortems/2022-04-12-deploy-travado.md:27` — "Postgres gerenciado na AWS (RDS)" — e em `docs/postmortems/2022-04-12-deploy-travado.md:30` — "Redis gerenciado (ElastiCache) para fila e sessões".
 - O HEAD não tem script de deploy nem definição da infraestrutura da AWS. O que o repositório guarda da mudança é a remoção dos scripts da VPS.
-- Três commits próximos podem estar ligados à migração, mas nenhuma fonte faz a ligação: `69b2887` (2021-05-11, chore: configuração para rodar atrás do load balancer), `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio) e `3f8c39d` (2021-06-22, feat: rota de health check).
+- Needs Input: se três commits de datas próximas fazem parte da migração: `69b2887` (2021-05-11, chore: configuração para rodar atrás do load balancer), `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio) e `3f8c39d` (2021-06-22, feat: rota de health check). Nenhuma mensagem de commit nem rastro faz a ligação; quem poderia responder: Rafael Lima e Thiago Fonseca, autores dos commits.
 
 ## Evidências
 
