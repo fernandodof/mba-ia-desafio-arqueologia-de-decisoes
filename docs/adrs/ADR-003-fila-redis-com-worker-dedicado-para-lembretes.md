@@ -41,7 +41,7 @@ No HEAD: a fila `notificacoes` em `app/Jobs/EnviarLembreteAgendamento.php:25`, o
 ### Negativas
 
 - Fato, que nenhuma fonte comenta como custo: o commit `e4cf1d5` acrescentou o Redis e o worker ao `docker-compose.yml` e criou `scripts/supervisor/horalis-worker.conf`; em produção, `contexto/slack/arquitetura.md:42` — "com supervisor reiniciando se cair".
-- Em 2024 os tempos limite do job e do worker, desalinhados, repetiram envios: `contexto/slack/arquitetura.md:163` — "o worker matava o job antes, ele voltava pra fila, e às vezes o SMS já tinha saído". Ajustado em `83763e2` (2024-03-12, chore: ajusta timeout, tries e backoff dos jobs).
+- Fato posterior, que nenhuma fonte comenta como custo desta decisão: em 2024 os tempos limite do job e do worker, desalinhados, repetiram envios: `contexto/slack/arquitetura.md:163` — "o worker matava o job antes, ele voltava pra fila, e às vezes o SMS já tinha saído". Ajustado em `83763e2` (2024-03-12, chore: ajusta timeout, tries e backoff dos jobs).
 - Fato posterior, sem avaliação nas fontes: em 2021 o mesmo Redis passou a guardar também a sessão do painel (ADR-009): `docs/postmortems/2022-04-12-deploy-travado.md:30` — "Redis gerenciado (ElastiCache) para fila e sessões".
 
 ## Evidências

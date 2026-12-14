@@ -3,7 +3,9 @@
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
 próprio script numa cópia com erros plantados). Não confere se o texto diz o que a fonte diz
-além das citações entre aspas: isso é leitura humana.
+além das citações entre aspas: isso é leitura humana. Formas que o script não enxerga: intervalos
+de linhas, referências sem crases, aspas curvas, links no corpo do texto, nomes de arquivo sem
+extensão e sem barra, relações que não começam com "- " e seções vazias.
 """
 import glob, os, re, subprocess, sys
 from collections import Counter
@@ -38,6 +40,8 @@ def linha(caminho, n):
         return None
 
 
+if git('rev-parse', '--verify', '-q', 'main^{commit}').returncode:
+    sys.exit('falta a branch local main (git fetch origin main:main); rode da raiz do repositório')
 arquivos = sorted(glob.glob(PASTA + '/ADR-*.md'))
 confere('quantidade', 8 <= len(arquivos) <= 16, f'{len(arquivos)} ADRs (esperado 8 a 16)')
 meta, anterior = {}, ''
@@ -68,17 +72,18 @@ for i, arq in enumerate(arquivos, 1):
             rels.append((chave, m.group(1)))
     meta[f'{i:03d}'] = (status[0] if status else '', rels)
 
-    # hashes: tudo com cara de hash, dentro ou fora de crases
-    datas = set(re.findall(DATA, nome))
-    hashes = set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w.-])', txt))
+    # hashes: entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
+    hashes = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
+    hashes |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
     confere('tem hash e caminho', hashes, f'{nome}: nenhum hash citado')
     for h in sorted(hashes):
-        confere('hashes', git('cat-file', '-e', h).returncode == 0, f'{nome}: hash {h} não existe')
-        datas.add(git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip())
+        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'{nome}: hash {h} não é um commit do repositório')
     # `hash` (data, assunto): data e assunto são os do commit
     for h, d, resto in re.findall(r'`([0-9a-f]{7,40})` \((%s), ([^\n]*)' % DATA, txt):
         ad, _, assunto = git('log', '-1', '--date=short', '--format=%ad %s', h).stdout.strip().partition(' ')
         confere('data e assunto do commit', ad == d and resto.startswith(assunto + ')'), f'{nome}: {h} é ({ad}, {assunto})')
+    for h, d in re.findall(r'`([0-9a-f]{7,40})`, de (%s)' % DATA, txt):
+        confere('data e assunto do commit', d == git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip(), f'{nome}: {h} não é de {d}')
 
     # caminhos: extração ingênua, dentro ou fora de crases (qualquer coisa com barra ou com extensão de arquivo)
     semlinks = re.sub(r'\]\([^)]*\)', ']', txt)
@@ -88,17 +93,20 @@ for i, arq in enumerate(arquivos, 1):
     cands = {c.rstrip('.') for c in cands if not re.fullmatch(r'[\d/.]+', c)}  # 17/05 é data, não caminho
     confere('tem hash e caminho', cands, f'{nome}: nenhum caminho citado')
     for c in sorted(cands):
-        confere('caminhos', git('log', 'main', '--oneline', '--', c).stdout.strip() or os.path.exists(c), f'{nome}: caminho sem histórico: {c}')
+        confere('caminhos', git('log', 'main', '--oneline', '--', c).stdout.strip() or git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'{nome}: caminho sem histórico: {c}')
 
     # `arquivo:linha`: a linha existe e não é vazia; a data escrita ao lado é a da linha
     for c, n in re.findall(REF, txt):
         l = linha(c, int(n))
         confere('arquivo:linha', l and l.strip(), f'{nome}: {c}:{n} não existe ou é linha vazia')
-        if l and c.startswith(('contexto/', 'docs/')):  # rastro: vale a data da linha ou a do nome do arquivo
-            datas |= set(re.findall(DATA, l) + re.findall(DATA, c))
-    for c, n, d in re.findall(REF + r' \((%s)' % DATA, txt):
+    for c, n, d in re.findall(REF + r'(?: \(|, (?:de )?)(%s)' % DATA, txt):
         confere('data ao lado da referência', d in (linha(c, int(n)) or '') + c, f'{nome}: {c}:{n} não é de {d}')
-    confere('data ancorada', data in datas, f'{nome}: data {data} não é a de nenhum commit ou rastro citado')
+    # a data da ADR é a de um commit ou rastro citado na linha "Âncora da data" (rastro: data da linha ou do nome do arquivo)
+    ancora = ''.join(re.findall(r'^- Âncora da data: (.*)$', cab, re.M))
+    datas = {git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip() for h in re.findall(r'`([0-9a-f]{7,40})`', ancora)}
+    for c, n in re.findall(REF, ancora):
+        datas |= set(re.findall(DATA, (linha(c, int(n)) or '') + c))
+    confere('data ancorada', data in datas, f'{nome}: data {data} não é a de nenhum commit ou rastro citado na âncora')
 
     # citações: toda aspa vem depois de um `arquivo:linha` na mesma linha e é trecho literal dele
     for l in txt.split('\n'):

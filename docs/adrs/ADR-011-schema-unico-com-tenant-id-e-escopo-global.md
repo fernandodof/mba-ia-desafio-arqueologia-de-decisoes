@@ -29,7 +29,7 @@ Unificar os schemas das clínicas num só: `contexto/atas/2022-05-20-reuniao-ten
 
 A unificação ficou condicionada à criptografia de campos (ADR-010): `contexto/atas/2022-05-20-reuniao-tenancy.md:66` — "A unificação só começa depois que estiver em produção a criptografia de campos pedida pela DPO".
 
-No HEAD: o escopo em `app/Tenancy/TenantScope.php:16`, a trait em `app/Tenancy/BelongsToTenant.php:13` e o middleware em `app/Http/Middleware/IdentificarTenant.php:21`. O modelo antigo saiu em `827b1b7`.
+No HEAD: o escopo em `app/Tenancy/TenantScope.php:16`, a trait em `app/Tenancy/BelongsToTenant.php:13` e o middleware em `app/Http/Middleware/IdentificarTenant.php:21`. O modelo antigo saiu em `08fab1a` (as migrations de `database/migrations/tenant`) e em `827b1b7` (o middleware, o gerenciador de schemas e os dois comandos).
 
 ### Divergência entre as fontes
 
@@ -43,7 +43,7 @@ As fontes discordam sobre o motivo.
 - foi escrita no dia da decisão por um participante da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:5`, `contexto/atas/2022-05-20-reuniao-tenancy.md:8`): `contexto/slack/arquitetura.md:146` (2022-05-20) — "ata da reunião de hoje tá no Notion, com os responsáveis";
 - a mensagem do #geral é de quase 17 meses depois, e a nota que acompanha os rastros avisa: `contexto/LEIA-ME.md:15` — "As pessoas falam de memória.";
 - Helena Duarte, que afirma o motivo em 2023, não está na lista de participantes da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`);
-- Thiago Fonseca estava na reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`); a resposta dele em 2023 (`contexto/slack/geral.md:104`) diz "sim" a uma frase que traz a queda do custo e o motivo, e acrescenta só a queda da conta; a queda da conta é o efeito colateral que ele mesmo citou em 2022 (`contexto/atas/2022-05-20-reuniao-tenancy.md:62`);
+- Thiago Fonseca é o único participante da reunião (`contexto/atas/2022-05-20-reuniao-tenancy.md:7`) na conversa de 2023. A mensagem a que ele responde (`contexto/slack/geral.md:103`) traz a queda do custo e o motivo. A resposta dele (`contexto/slack/geral.md:104`) começa com "sim", fala só da conta e não diz a qual dos dois o "sim" se refere. Em 2022 a ata atribui a ele o efeito colateral: `contexto/atas/2022-05-20-reuniao-tenancy.md:62` — "provavelmente dá para usar uma instância de RDS menor depois da migração";
 - o postmortem de 2022-04-14, anterior à ata, traz o tempo de migration por schema como o primeiro dos três fatores da causa raiz (`docs/postmortems/2022-04-12-deploy-travado.md:55`, `docs/postmortems/2022-04-12-deploy-travado.md:57`).
 
 ## Consequências

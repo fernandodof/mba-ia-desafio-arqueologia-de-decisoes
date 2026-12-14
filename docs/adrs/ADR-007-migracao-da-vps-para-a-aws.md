@@ -46,7 +46,7 @@ Needs Input: o que a migração resolveu. A única reação registrada é `conte
 
 - `docs/ARQUITETURA.md:63` ainda descreve a produção numa VPS; o documento é de julho de 2019 (`docs/ARQUITETURA.md:3`). O estado posterior está em `docs/postmortems/2022-04-12-deploy-travado.md:27` — "Postgres gerenciado na AWS (RDS)" — e em `docs/postmortems/2022-04-12-deploy-travado.md:30` — "Redis gerenciado (ElastiCache) para fila e sessões".
 - O HEAD não tem script de deploy nem definição da infraestrutura da AWS. O que o repositório guarda da mudança é a remoção dos scripts da VPS.
-- Needs Input: se três commits de datas próximas fazem parte da migração: `69b2887` (2021-05-11, chore: configuração para rodar atrás do load balancer), `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio) e `3f8c39d` (2021-06-22, feat: rota de health check). Nenhuma mensagem de commit nem rastro faz a ligação; quem poderia responder: Rafael Lima e Thiago Fonseca, autores dos commits.
+- Needs Input: se três commits de datas próximas têm ligação com a migração: `69b2887` (2021-05-11, chore: configuração para rodar atrás do load balancer), `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio) e `3f8c39d` (2021-06-22, feat: rota de health check). Nenhuma mensagem de commit nem rastro faz a ligação; quem poderia responder: Rafael Lima e Thiago Fonseca, autores dos commits.
 
 ## Evidências
 
