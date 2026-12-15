@@ -11,6 +11,11 @@ só os três arquivos na pasta, containers do C2 iguais aos serviços do compose
 tecnologia em toda relação do C2, pontas das relações declaradas, termos extintos, caminhos na árvore do HEAD e nomes iguais entre os três níveis. Não
 compila os diagramas (não exige Java); isso é o comando do avaliador, à parte:
 java -jar plantuml.jar -checkonly "docs/c4/*.puml" (tem de terminar com código 0).
+E o README da raiz (README.md, ou o quarto argumento): não é o enunciado, os títulos são os de
+SECOES_README e SUB_PROMPTS, o mapa da entrega tem uma linha por parte e a ordem de leitura, cada bloco
+de prompt ou de brief está igual na seção correspondente do diário, os totais de erros são os do
+diário, links, caminhos, hashes, `arquivo:linha` e citações. Não confere se as frases do README dizem
+o que o diário diz: isso é leitura.
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
 próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
@@ -53,14 +58,33 @@ def linha(caminho, n):
         return None
 
 
+def hashes(nome, txt):
+    """Confere e devolve os hashes de um texto."""
+    # entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
+    hs = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
+    hs |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
+    for h in sorted(hs):
+        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'{nome}: hash {h} não é um commit do repositório')
+    return hs
+
+
+def caminhos_head(rotulo, nome, prosa, fora):
+    """Todo texto entre crases, sem espaço, com barra ou extensão de arquivo é caminho (ou caminho:linha) da árvore do HEAD."""
+    for t in sorted({t for t in re.findall(r'`([^`]+)`', prosa) if not re.search(r'\s', t)}):
+        if t.startswith('/') or t in fora or not ('/' in t or re.search(r'\.(php|md|json|ya?ml|sh|conf|ini|sql|xml|example|lock|py|puml|css)(:|$)', t)):
+            continue
+        c = re.sub(r':\d+$', '', t).rstrip('/')
+        confere(f'{rotulo}: caminhos no HEAD', git('ls-tree', 'HEAD', '--', c).stdout.strip(), f'{nome}: {t} não é caminho (ou caminho:linha) da árvore do HEAD')
+
+
+def ancoras(txt):
+    """Âncoras que o GitHub gera para os títulos de um Markdown."""
+    return {re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-') for t in re.findall(r'^#+ (.*)$', re.sub(r'```.*?```', '', txt, flags=re.S), re.M)}
+
+
 def evidencias(nome, txt):
     """Hashes e caminhos de um texto, mais o que referencias() confere."""
-    # hashes: entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
-    hashes = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
-    hashes |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
-    confere('tem hash e caminho', hashes, f'{nome}: nenhum hash citado')
-    for h in sorted(hashes):
-        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'{nome}: hash {h} não é um commit do repositório')
+    confere('tem hash e caminho', hashes(nome, txt), f'{nome}: nenhum hash citado')
     # `hash` (data, assunto): data e assunto são os do commit (o resto da linha fica no lookahead: há linhas com vários)
     for h, d, resto in re.findall(r'`([0-9a-f]{7,40})` (?=\((%s), ([^\n]*))' % DATA, txt):
         ad, _, assunto = git('log', '-1', '--date=short', '--format=%ad %s', h).stdout.strip().partition(' ')
@@ -186,28 +210,22 @@ confere('hld: existe', hld, f'{HLD}: não existe')
 compose, composer = open('docker-compose.yml', encoding='utf-8').read(), open('composer.json', encoding='utf-8').read()
 imagens = re.findall(r'image: (\S+)', compose)
 servicos = re.findall(r'^  ([\w-]+):\s*$', compose.split('\nservices:')[1].split('\nvolumes:')[0], re.M)
+# com barra e sem ser caminho: só imagem do compose e pacote do composer.json; rota começa com barra
+fora = set(imagens) | set(re.findall(r'"([\w.-]+/[\w.-]+)":', composer))
 if hld:
     diagrama = (re.findall(r'```mermaid\n(.*?)```', hld, re.S) + [''])[0]  # o primeiro bloco Mermaid é o dos contêineres
     prosa = re.sub(r'```.*?```', '', hld, flags=re.S)
-    titulos = re.findall(r'^#+ (.*)$', prosa, re.M)
     confere('hld: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_HLD, 'HLD: os títulos "## " não são, em ordem, as dez seções')
     for sv in servicos:
         confere('hld: serviços do compose', f'`{sv}`' in prosa and re.search(r'^\s*%s[\[(]' % sv, diagrama, re.M), f'HLD: serviço {sv} do compose falta no texto ou não é nó do diagrama de contêineres')
     for im in imagens:
         confere('hld: serviços do compose', f'`{im}`' in prosa, f'HLD: imagem {im} do compose não aparece')
-    # com barra e sem ser caminho: só imagem do compose e pacote do composer.json; rota começa com barra
-    fora = set(imagens) | set(re.findall(r'"([\w.-]+/[\w.-]+)":', composer))
-    for t in sorted({t for t in re.findall(r'`([^`]+)`', prosa) if not re.search(r'\s', t)}):
-        if t.startswith('/') or t in fora or not ('/' in t or re.search(r'\.(php|md|json|ya?ml|sh|conf|ini|sql|xml|example|lock|py|puml|css)(:|$)', t)):
-            continue
-        c = re.sub(r':\d+$', '', t).rstrip('/')
-        confere('hld: caminhos no HEAD', git('ls-tree', 'HEAD', '--', c).stdout.strip(), f'HLD: {t} não é caminho (ou caminho:linha) da árvore do HEAD')
+    caminhos_head('hld', 'HLD', prosa, fora)
     for h in sorted(set(re.findall(r'`([0-9a-f]{7,40})`', prosa))):
         confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'HLD: hash {h} não é um commit do repositório')
     referencias('HLD', prosa)
-    ancoras = {re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-') for t in titulos}
     for alvo in re.findall(r'\]\(([^)]*)\)', prosa):
-        ok = alvo[1:] in ancoras if alvo.startswith('#') else os.path.isfile(os.path.join(os.path.dirname(HLD), alvo))
+        ok = alvo[1:] in ancoras(hld) if alvo.startswith('#') else os.path.isfile(os.path.join(os.path.dirname(HLD), alvo))
         confere('hld: links', ok, f'HLD: link não resolve: {alvo}')
     # toda ADR Accepted é linkada; a que não está em vigor (Superseded) não é
     # link direto com qualquer caminho até o arquivo da ADR, ou definição de link por referência ([rótulo]: destino)
@@ -284,6 +302,57 @@ for nome in sorted(fora_c1 - set(elementos(c4['2'], r'\w+').values())):
 for nome in sorted(set(elementos(c4['3'], r'Container\w*_Ext|Container_Boundary').values()) - set(containers.values())):
     confere('c4: nomes entre os níveis', False, f'C3: container "{nome}" não existe no C2')
 confere('c4: nomes entre os níveis', elementos(c4['3'], 'Container_Boundary') and elementos(c4['3'], 'Component'), 'C3: falta a fronteira do container ou os componentes')
+
+# README da raiz: a história do processo. O arquivo mora na raiz, então links e caminhos contam a partir dela
+LEIAME = sys.argv[4] if len(sys.argv) > 4 else 'README.md'
+SECOES_README = ['Onde está cada parte da entrega e ordem de leitura', 'Ferramentas de IA e o papel de cada uma', 'Como o trabalho foi organizado',
+                 'Prompts', 'Erros da IA que foram pegos', 'Como conferir', 'Limites']
+# subseção de prompts do README -> seção do diário onde cada bloco dela tem de estar igual, e o mínimo de blocos
+SUB_PROMPTS = {'Prompts digitados por mim': ('Prompts usados', 2),
+               'Briefs escritos pela sessão principal para os subagentes': ('Briefs da sessão principal para os subagentes', 1)}
+leiame = open(LEIAME, encoding='utf-8').read() if os.path.exists(LEIAME) else ''
+enunciado, diario = (open(f'{PASTA}/{a}', encoding='utf-8').read() for a in ('ENUNCIADO.md', 'diario-processo.md'))
+blocos = lambda t: re.findall(r'^```(\w*)\n(.*?)^```$', t, re.S | re.M)  # blocos de código, em ordem: (linguagem, texto)
+secao = lambda t, titulo, nivel='##': (t.split(f'\n{nivel} {titulo}\n') + [''])[1].split(f'\n{nivel} ')[0]
+prosa = re.sub(r'```.*?```', '', leiame, flags=re.S)
+confere('readme: não é o enunciado', leiame and leiame != enunciado and enunciado.split('\n')[0][2:] not in leiame, f'{LEIAME}: não existe ou ainda é o enunciado')
+confere('readme: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_README and re.findall(r'^### (.*)$', prosa, re.M) == list(SUB_PROMPTS),
+        'README da raiz: os títulos "## " e "### " não são, em ordem, os de SECOES_README e SUB_PROMPTS')
+# mapa: uma linha de tabela por parte da entrega, os três .puml e a lista numerada da ordem de leitura
+mapa = secao(leiame, SECOES_README[0])
+for alvo in ['docs/adrs/README.md', 'docs/adrs/', 'docs/HLD.md', 'docs/c4/']:
+    confere('readme: mapa da entrega', f'\n| `{alvo}` |' in mapa, f'README da raiz: o mapa da entrega não tem a linha de {alvo}')
+for alvo in sorted('docs/c4/' + os.path.basename(a) for a in pumls):
+    confere('readme: mapa da entrega', f'`{alvo}`' in mapa, f'README da raiz: o mapa da entrega não cita {alvo}')
+confere('readme: mapa da entrega', len(re.findall(r'^\d+\. ', mapa.partition('Ordem sugerida de leitura')[2], re.M)) >= 5, 'README da raiz: falta a lista numerada da ordem sugerida de leitura')
+# prompts: cada bloco de uma subseção está igual na seção correspondente do diário; fora das duas subseções não há bloco de prompt
+prompts, vistos = secao(leiame, 'Prompts'), 0
+for sub, (no_diario, minimo) in SUB_PROMPTS.items():
+    daqui, la = ([b for _, b in blocos(t)] for t in (secao(prompts, sub, '###'), secao(diario, no_diario)))
+    vistos += len(daqui)
+    confere('readme: prompts', len(daqui) >= minimo, f'README da raiz: {len(daqui)} blocos em "{sub}" (mínimo {minimo})')
+    for b in daqui:
+        confere('readme: prompts', b in la, f'README da raiz: bloco de "{sub}" que não está igual em "{no_diario}" do diário: {b.strip()[:50]}')
+confere('readme: prompts', vistos == len(blocos(prompts)), 'README da raiz: bloco de código na seção de prompts fora das duas subseções')
+# fora da seção de prompts, bloco de código só com linguagem (comando); o bloco sem linguagem é prompt e mora na seção
+confere('readme: prompts', all(lang for lang, _ in blocos(leiame.replace(prompts, ''))), 'README da raiz: bloco de código sem linguagem fora da seção de prompts')
+# erros: todo total escrito é o do diário, a linha da conta de quem pegou soma o total, e pelo menos dois vêm com evidência e correção
+# shortcut: todo "N erros" da prosa é lido como total do diário; se o README precisar de outro número de erros, escrever de outro jeito
+n = len(re.findall(r'^### \d+\. ', diario, re.M))
+totais = re.findall(r'(\d+) erros', prosa)
+confere('readme: erros da IA', totais and set(totais) == {str(n)}, f'README da raiz: os totais de erros escritos são {totais}; o do diário é {n}')
+conta = [[int(x) for x in re.findall(r'\b\d+\b', l)] for l in prosa.split('\n') if re.match(r'Dos \d+ erros do diário', l)]
+confere('readme: erros da IA', len(conta) == 1 and sum(conta[0][1:]) == n, f'README da raiz: a linha "Dos N erros do diário" falta ou as parcelas dela não somam {n}')
+confere('readme: erros da IA', min(len(re.findall(r'^- %s:' % r, prosa, re.M)) for r in ('Evidência', 'Correção')) >= 2, 'README da raiz: menos de 2 erros com "- Evidência:" e "- Correção:"')
+for alvo in re.findall(r'\]\(([^)]*)\)', prosa):
+    arq, _, anc = alvo.partition('#')
+    # o arquivo é perguntado ao git (o disco do macOS não diferencia a caixa); link com esquema (http:) não é relativo e falha
+    ok = not arq or (not re.match(r'\w+:', arq) and os.path.isfile(arq) and git('ls-tree', 'HEAD', '--', arq).stdout.startswith('100'))
+    confere('readme: links', ok and (not anc or anc in ancoras(open(arq, encoding='utf-8').read() if arq else leiame)), f'README da raiz: link não resolve: {alvo}')
+caminhos_head('readme', 'README da raiz', prosa, fora)
+hashes('README da raiz', prosa)
+referencias('README da raiz', prosa)
+confere('readme: sem URL do desafio', 'github.com' not in leiame, 'README da raiz: traz URL do GitHub')
 
 for nome, n in feitos.items():
     print(f'{nome}: {n} conferidos, {sum(e.startswith(f"[{nome}]") for e in erros)} falhas')
