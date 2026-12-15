@@ -1,0 +1,69 @@
+@startuml horalis-c2
+!include <C4/C4_Container>
+
+' Nível 2 (containers) da Horalis como está no HEAD. Mesmo sistema de docs/HLD.md.
+' Os containers são os sete serviços do docker-compose.yml, com o nome de cada serviço.
+' Toda relação traz a tecnologia ou o protocolo no quarto argumento.
+
+LAYOUT_TOP_DOWN()
+
+title Horalis: diagrama de containers (C4 nível 2), estado atual
+
+Person(equipe, "Equipe da clínica", "Usuários do painel (admin, recepção ou profissional), pelo navegador.")
+Person(paciente, "Paciente", "Marca consultas pelo app e recebe os lembretes no telefone.")
+System_Ext(app_paciente, "App do paciente", "App mobile. Fora do repositório: aqui só existe como cliente da API v1.")
+
+System_Boundary(horalis, "Horalis") {
+    Container(nginx, "nginx", "nginx 1.27.5", "Entrada HTTP. Serve os arquivos de public/ e repassa o resto ao PHP (docker/nginx/default.conf).")
+    Container(app, "app", "PHP 8.2 (PHP-FPM), Laravel 10", "Monólito: painel web em Blade e API v1. Imagem horalis-app:dev (docker/Dockerfile).")
+    Container(worker, "worker", "PHP 8.2 (CLI), Laravel 10", "Mesma imagem do app, rodando php artisan queue:work. Consome as filas notificacoes e default e envia os lembretes.")
+    Container(scheduler, "scheduler", "PHP 8.2 (CLI), Laravel 10", "Mesma imagem do app, rodando php artisan schedule:work. Dispara lembretes:enfileirar a cada 10 minutos.")
+    ContainerDb(postgres, "postgres", "PostgreSQL 16.15", "Banco horalis: um schema para todas as clínicas, com tenant_id nas tabelas.")
+    ContainerQueue(redis, "redis", "Redis 7.2.16", "Fila dos lembretes, sessões do painel, cache e travas.")
+}
+
+System_Boundary(s3_ext, "Armazenamento S3") {
+    ContainerDb(s3, "s3", "S3Mock 4.7.0 (adobe/s3mock)", "Só no desenvolvimento: serviço do docker-compose.yml que faz o papel do armazenamento S3, com o bucket horalis-anexos.")
+}
+
+System_Ext(whatsapp, "WhatsApp Cloud API", "API da Meta para envio de mensagens.")
+System_Ext(twilio, "Twilio (SMS)", "API de envio de SMS.")
+System_Ext(sentry, "Sentry", "Serviço de monitoramento de erros.")
+
+Rel(equipe, nginx, "Usa o painel web", "HTTP, porta 8080 (HTML)")
+Rel(paciente, app_paciente, "Consulta horários, marca, reagenda e cancela", "interface do app")
+Rel(app_paciente, nginx, "Chama a API v1", "HTTP/JSON em /api/v1, token Bearer (Sanctum)")
+Rel(nginx, app, "Repassa as requisições PHP", "FastCGI, porta 9000")
+
+Rel(app, postgres, "Lê e grava os dados das clínicas", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
+Rel(app, redis, "Sessões do painel e contador do limite de requisições da API", "protocolo Redis (predis), porta 6379")
+Rel(app, s3, "Grava os anexos", "API S3 sobre HTTP, porta 9090 (AWS SDK via Flysystem)")
+Rel(equipe, s3, "Baixa o anexo, sem passar pelo app", "HTTP GET com URL pré-assinada de 10 minutos, porta 9090")
+
+Rel(scheduler, postgres, "Lê as clínicas e os agendamentos das próximas 24 horas", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
+Rel(scheduler, redis, "Grava a trava de cada lembrete e põe o job na fila notificacoes", "protocolo Redis (predis), porta 6379")
+Rel(worker, redis, "Retira os jobs das filas", "protocolo Redis (predis), porta 6379")
+Rel(worker, postgres, "Lê o agendamento, grava lembrete_enviado_em e os jobs que falharam", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
+
+Rel(worker, whatsapp, "Envia o lembrete (canal principal)", "HTTPS/JSON, token Bearer (cliente HTTP do Laravel, Guzzle)")
+Rel(worker, twilio, "Envia o lembrete quando o WhatsApp falha ou não se aplica", "HTTPS, formulário com Basic Auth (cliente HTTP do Laravel, Guzzle)")
+Rel(whatsapp, paciente, "Entrega o lembrete", "mensagem de WhatsApp")
+Rel(twilio, paciente, "Entrega o lembrete", "SMS")
+
+Rel(app, sentry, "Exceções não tratadas", "HTTPS (SDK sentry-laravel)")
+Rel(worker, sentry, "Exceções não tratadas", "HTTPS (SDK sentry-laravel)")
+Rel(scheduler, sentry, "Exceções não tratadas", "HTTPS (SDK sentry-laravel)")
+
+note as nota_ambientes
+  <b>Desenvolvimento e produção</b>
+  O repositório só contém o ambiente de desenvolvimento: os sete containers
+  deste diagrama são os sete serviços do docker-compose.yml, com as versões de lá.
+  Nesse ambiente o serviço s3 (S3Mock) fica no lugar do armazenamento S3, e o
+  .env.example deixa desligados o WhatsApp e o SMS (driver log) e o Sentry (DSN vazio).
+  A produção não está no repositório. Os rastros (até 2024) a descrevem na AWS, com
+  balanceador, RDS, ElastiCache e bucket S3. Isso não pode ser conferido no código e
+  por isso não está desenhado: ver a subseção de produção em docs/HLD.md.
+end note
+
+SHOW_LEGEND()
+@enduml
