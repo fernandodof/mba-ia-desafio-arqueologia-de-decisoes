@@ -33,7 +33,7 @@ No HEAD: a dependência em `composer.json:10` e o middleware `auth:sanctum` em `
 
 ### Negativas
 
-- Com o schema por clínica (ADR-002), a tabela de tokens trouxe um problema: `contexto/slack/arquitetura.md:94` — "o paciente loga antes de a gente saber a clínica". A saída de 2021 foi a tabela no schema da clínica e um header a mais em toda chamada: `contexto/slack/arquitetura.md:95` — "o app manda o slug da clínica no login e no header X-Clinica, e o middleware ajusta o search_path antes do sanctum".
+- Com o schema por clínica (ADR-002), a tabela de tokens trouxe um problema: `contexto/slack/arquitetura.md:94` — "o paciente loga antes de a gente saber a clínica". A saída de 2021 foi a tabela no schema da clínica e um header com o slug da clínica: `contexto/slack/arquitetura.md:95` — "o app manda o slug da clínica no login e no header X-Clinica, e o middleware ajusta o search_path antes do sanctum".
 - Needs Input: nenhuma fonte registra outra consequência negativa do Sanctum. Quem poderia responder: Beatriz Nogueira, que implementou a API.
 
 ### Diferenças entre o rastro e o código

@@ -36,7 +36,7 @@ O documento de arquitetura de 2019 descreve o mesmo desenho (`docs/ARQUITETURA.m
 ### Negativas
 
 - A ata registra que a escolha poderia ser revista: `contexto/atas/2019-04-02-kickoff-tecnico.md:43` — "pode fazer sentido rever no futuro se houver app ou front mais rico, mas não agora".
-- Quando o app do paciente entrou no escopo, em 2021, não havia API: `contexto/slack/arquitetura.md:81` — "vou precisar de uma API. hoje tudo é Blade, né?". A API foi criada dentro do mesmo monólito (ADR-005).
+- Fato posterior, que nenhuma fonte comenta como custo: quando o app do paciente entrou no escopo, em 2021, não havia API: `contexto/slack/arquitetura.md:81` — "vou precisar de uma API. hoje tudo é Blade, né?". A API foi criada dentro do mesmo monólito (ADR-005).
 - Needs Input: as fontes não registram outro custo desta decisão. Falta saber se o time sentiu alguma limitação do Blade no painel; quem poderia responder são Rafael Lima e Juliana Prado, que já saíram da empresa (`contexto/slack/arquitetura.md:171`, `contexto/slack/geral.md:109`).
 
 ## Evidências
