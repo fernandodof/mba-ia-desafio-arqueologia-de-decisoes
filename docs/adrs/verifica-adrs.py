@@ -179,7 +179,7 @@ EXTINTOS = (r'(?i)definirschematenant|mailhog|\bminio\b|meilisearch|\bscout\b|x-
 hld = open(HLD, encoding='utf-8').read() if os.path.exists(HLD) else ''
 confere('hld: existe', hld, f'{HLD}: não existe')
 if hld:
-    blocos = ''.join(re.findall(r'```.*?```', hld, re.S))  # os diagramas Mermaid
+    diagrama = (re.findall(r'```mermaid\n(.*?)```', hld, re.S) + [''])[0]  # o primeiro bloco Mermaid é o dos contêineres
     prosa = re.sub(r'```.*?```', '', hld, flags=re.S)
     titulos = re.findall(r'^#+ (.*)$', prosa, re.M)
     confere('hld: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_HLD, 'HLD: os títulos "## " não são, em ordem, as dez seções')
@@ -187,7 +187,7 @@ if hld:
     imagens = re.findall(r'image: (\S+)', compose)
     servicos = re.findall(r'^  ([\w-]+):\s*$', compose.split('\nservices:')[1].split('\nvolumes:')[0], re.M)
     for sv in servicos:
-        confere('hld: serviços do compose', f'`{sv}`' in prosa and re.search(r'\b%s\b' % sv, blocos), f'HLD: serviço {sv} do compose falta no texto ou no diagrama')
+        confere('hld: serviços do compose', f'`{sv}`' in prosa and re.search(r'^\s*%s[\[(]' % sv, diagrama, re.M), f'HLD: serviço {sv} do compose falta no texto ou não é nó do diagrama de contêineres')
     for im in imagens:
         confere('hld: serviços do compose', f'`{im}`' in prosa, f'HLD: imagem {im} do compose não aparece')
     # com barra e sem ser caminho: só imagem do compose e pacote do composer.json; rota começa com barra
@@ -205,11 +205,11 @@ if hld:
         ok = alvo[1:] in ancoras if alvo.startswith('#') else os.path.isfile(os.path.join(os.path.dirname(HLD), alvo))
         confere('hld: links', ok, f'HLD: link não resolve: {alvo}')
     # toda ADR Accepted é linkada; a que não está em vigor (Superseded) não é
-    linkadas = set(re.findall(r'\]\(adrs/ADR-(\d{3})-', prosa))
+    linkadas = set(re.findall(r'\]\((?:\./)?adrs/ADR-(\d{3})-', prosa))
     for num, (status, _) in meta.items():
         confere('hld: ADRs vigentes', (num in linkadas) == (status == 'Accepted'), f'HLD: ADR-{num} ({status}) ' + ('linkada como atual' if num in linkadas else 'sem link'))
     for i, l in enumerate(hld.split('\n'), 1):
-        m = re.search(EXTINTOS, re.sub(r'\]\(adrs/ADR-[^)]*\)', '', l))
+        m = re.search(EXTINTOS, re.sub(r'\]\((?:\./)?adrs/ADR-[^)]*\)', '', l))
         confere('hld: nada extinto como atual', not m, f'HLD linha {i}: "{m and m.group(0)}" aparece no texto; o que deixou de existir fica nas ADRs')
     confere('hld: sem URL do desafio', 'github.com' not in hld, 'HLD: traz URL do GitHub')
 

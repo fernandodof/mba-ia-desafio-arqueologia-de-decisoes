@@ -25,7 +25,8 @@ Ferramentas de apoio e situação em 2026-12-14:
 
   O `-version` responde `PlantUML version 1.2026.10`. O `-checkonly` foi testado fora do repositório com um arquivo C4 mínimo usando `!include <C4/C4_Context>` e terminou com código 0; com um arquivo propositalmente inválido terminou com código 200 e a mensagem "Some diagram description contains errors".
 - **Plugins do professor:** não instalados. A instalação é um comando interativo do Claude Code (`/plugin install <plugin>@fullcycle-claude-marketplace`) que só o usuário roda. Pendente, junto com a avaliação do que aproveitar.
-- **`docker compose up`:** não executado (passo opcional). O mapa do HEAD em `notas-fontes.md` vem só da leitura dos arquivos.
+- **`docker compose up`:** não executado até a etapa do HLD; o mapa do HEAD em `notas-fontes.md` vem só da leitura dos arquivos. Em 2026-12-15, a pedido do autor, os contêineres foram levantados como o enunciado descreve (`cp .env.example .env` e `docker compose up -d --build`); o `.env` é ignorado pelo git.
+- **PHP:** em 2026-12-15 o PHP 8.2.36 foi instalado na máquina pelo Homebrew (keg-only, em `/opt/homebrew/opt/php@8.2/bin/php`). Os testes, porém, rodaram dentro do contêiner `app` (PHP 8.2.34), com `docker compose exec app php artisan test`, que é como o README antigo da aplicação documenta: o compose não publica a porta do Postgres para a máquina, e o arquivo do compose não pode ser alterado.
 
 ## Ordem do trabalho
 
@@ -79,10 +80,15 @@ Ferramentas de apoio e situação em 2026-12-14:
    - a aplicação não foi executada: não há PHP na máquina, então as rotas vêm de `routes/web.php` e `routes/api.php`, não do `php artisan route:list`. O HLD diz isso no começo e na lista de riscos;
    - resultado em `docs/HLD.md`: as dez seções pedidas, os sete serviços do compose com imagem, papel e com quem falam, os sistemas externos com o estado de cada um no `.env.example`, dois diagramas Mermaid (contêineres e fluxo dos lembretes), o schema atual derivado das migrations, as rotas e os comandos, e 19 riscos, cada um com o fato e a referência. O que se sabe da produção ficou numa subseção separada, uma linha por afirmação, com o rastro e a data; o HLD diz que o HEAD não tem deploy nem infraestrutura versionados;
    - as 11 ADRs com status Accepted estão linkadas onde a escolha é descrita; a ADR-002 não é linkada. Nenhum termo do que deixou de existir aparece no texto: a história fica nas ADRs;
-   - conferência: `docs/adrs/verifica-adrs.py` ganhou as conferências do HLD (dez seções em ordem; todo texto entre crases com barra ou extensão de arquivo é caminho da árvore do HEAD, com `git ls-tree HEAD`, salvo rota, imagem do compose e pacote do `composer.json`; cada `arquivo:linha`, data ao lado de rastro, citação e hash; links e âncoras; toda ADR Accepted linkada e nenhuma outra; cada serviço e cada imagem do compose no texto, e cada serviço nos diagramas; lista de termos extintos; nenhuma URL do GitHub). A parte de `arquivo:linha`, datas e citações virou a função `referencias`, sem mudar de conteúdo: com o HLD fora, a saída do script novo é igual à do antigo, linha por linha. Resultado: 374 caminhos e 38 links do HLD conferidos, sem falha, código de saída 0;
+   - conferência: `docs/adrs/verifica-adrs.py` ganhou as conferências do HLD (dez seções em ordem; todo texto entre crases com barra ou extensão de arquivo é caminho da árvore do HEAD, com `git ls-tree HEAD`, salvo rota, imagem do compose e pacote do `composer.json`; cada `arquivo:linha`, data ao lado de rastro, citação e hash; links e âncoras; toda ADR Accepted linkada e nenhuma outra; cada serviço e cada imagem do compose no texto, e cada serviço nos diagramas; lista de termos extintos; nenhuma URL do GitHub). A parte de `arquivo:linha`, datas e citações virou a função `referencias`, sem mudar de conteúdo: com o HLD fora, as contagens das conferências que já existiam são iguais às do script antigo; a única diferença na saída é a falha nova `hld: existe`. Resultado: 374 caminhos e 38 links do HLD conferidos, sem falha, código de saída 0;
    - prova de que as conferências novas discriminam: 24 erros plantados, um por vez, numa cópia do HLD fora do repositório (seção fora de ordem e faltando, caminho inventado, caminho que só existe no histórico, caixa trocada, linha inexistente, linha vazia, intervalo de linhas, data errada ao lado de rastro, citação alterada, hash inexistente, link quebrado, âncora quebrada, ADR vigente sem link, ADR-002 linkada, serviço fora do texto, serviço fora do diagrama, imagem fora do texto, quatro termos extintos, URL do GitHub e arquivo ausente). Na primeira rodada um passou (item 28); depois da correção, os 24 são acusados e a cópia sem erro termina com código 0;
    - os dois blocos Mermaid foram extraídos do arquivo e renderizados em SVG e PNG com `npx -y @mermaid-js/mermaid-cli` (mermaid-cli 12.2.0), sem erro de sintaxe, e os PNGs foram olhados. O render do próprio GitHub só dá para ver depois do push;
    - os erros pegos nesta etapa estão na seção de erros (itens 28 a 30). Nenhuma inconsistência entre as ADRs ou o índice e o HEAD apareceu na leitura do código.
+   - a pedido do autor, a aplicação passou a rodar (ver ferramentas de apoio). A sessão principal rodou no contêiner `app`, em 2026-12-15: `php artisan test` (60 testes, 161 asserções, todos passando), `php artisan route:list` (26 rotas), `php artisan schedule:list` (uma entrada) e `curl` em `/health` (200);
+   - um segundo subagente, independente, revisou o commit `61b9795`. Segundo o relatório da revisão, ele montou o próprio retrato do código antes de comparar, leu as cerca de 370 referências `caminho:linha` do HLD, refez o schema a partir das 26 migrations e plantou 36 erros contra o script. Não apontou fato errado; apontou uma contradição entre dois riscos, um incidente citado sem o desfecho, omissões, repetição e dois furos nas conferências novas do script;
+   - o subagente do HLD conferiu cada apontamento antes de aplicar e todos se confirmaram; as correções estão em um commit novo, o mesmo que traz esta versão do diário. Conferido com a aplicação rodando, sem escrever no banco nem no repositório: a lista de rotas comparada linha a linha com as tabelas do HLD (as 22 batem; a rota `/` aceita qualquer método, e o HLD dizia GET); as quatro rotas que vêm de pacotes (`sanctum/csrf-cookie` e três `_ignition/*`), com a condição de cada uma lida no código do pacote dentro do contêiner e, no caso do Ignition, a lista de rotas pedida de novo com `APP_DEBUG=false` (as três continuam registradas; o que muda é o middleware do pacote); o prazo padrão de `withoutOverlapping()` no `laravel/framework` v10.50.3 (1440 minutos); duas chamadas ao login da API com `X-Forwarded-For` diferente, que descontaram do mesmo contador; e os logs do `scheduler` e do `worker` no disparo das 08:10, com uma consulta `SELECT` no Postgres: cinco jobs, cinco lembretes pelo driver `log`, cinco agendamentos marcados, nenhum job falho. Uma tentativa de ler a configuração com `php artisan tinker` falhou (o usuário do contêiner não pode gravar o histórico do tinker) e foi trocada por `php artisan config:show`;
+   - no HLD: a nota de que nada tinha sido executado virou o relato do que foi e do que não foi exercitado; entraram as rotas de pacotes, a frase sobre o que nenhuma rota cria, o disco padrão `local` que ninguém usa, a aresta do Sentry para o `scheduler` e três riscos novos (limite do login atrás de balanceador, rotas de depuração, trava de 24 horas), 22 no total; os riscos de lembrete repetido e de provedores foram reescritos (itens 31 e 32); o parágrafo de testes encolheu, e fatos repetidos (limite da API, URL temporária) ficaram em uma seção só;
+   - no script: o serviço do compose precisa ser um nó do primeiro bloco Mermaid, o dos contêineres, e o link para ADR é reconhecido também com `./` na frente. Os dois casos da revisão foram plantados contra o script do commit `61b9795` (passavam, código 0) e contra o novo (acusados); com eles o teste tem 27 erros plantados, todos acusados. Os dois blocos Mermaid foram renderizados de novo com o mermaid-cli, sem erro.
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -123,6 +129,18 @@ Para fazer o merge do PR da issue nº 4 e implementar a issue nº 5 (o índice).
 
 ```
 faça o merge do PR e faça o próximo issue
+```
+
+Para fazer o merge do PR da issue nº 5 e implementar a issue nº 6 (o HLD). É o mesmo texto do prompt anterior, repetido:
+
+```
+faça o merge do PR e faça o próximo issue
+```
+
+Para instalar o PHP e rodar os testes da aplicação, durante a etapa do HLD:
+
+```
+installe php e rode os testes
 ```
 
 ## Erros da IA que foram pegos
@@ -312,3 +330,21 @@ faça o merge do PR e faça o próximo issue
 - **O que aconteceu:** o rascunho do HLD trazia, entre crases, `index.php` sem a pasta, o padrão de caminhos do CORS e o molde da chave dos anexos no S3. Nenhum dos três é arquivo do repositório; pelo comando do avaliador, seriam caminhos inexistentes.
 - **Evidência que denunciou:** a releitura do rascunho contra a regra da conferência de caminhos, antes de rodar o script; `git ls-tree HEAD -- index.php` volta vazio (o arquivo é `public/index.php`).
 - **Correção:** o primeiro virou `public/index.php`; os outros dois passaram a ser descritos em palavras, com a referência à linha do código (`config/cors.php:18` e `app/Anexos/ArmazenamentoAnexos.php:21`).
+
+### 31. Dois riscos do HLD que se contradiziam (2026-12-15, subagente do HLD; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o risco dos provedores externos dizia que o repositório não tem reprocessamento automático. O risco do lembrete repetido, duas linhas acima, dizia que um agendamento sem marca é enfileirado de novo depois de 1 hora. As duas frases saíram da mesma leitura do comando e não foram comparadas.
+- **Evidência que denunciou:** `app/Console/Commands/EnfileirarLembretes.php:28` (seleciona todo agendamento ainda sem lembrete) e `app/Console/Commands/EnfileirarLembretes.php:33` (a trava dura 1 hora).
+- **Correção:** o risco passou a dizer o que não existe (alerta, reprocessamento de `failed_jobs`) e o que existe (o reenfileiramento, com mais 3 tentativas e mais uma linha em `failed_jobs` a cada rodada).
+
+### 32. Incidente citado como prova de um mecanismo que já tinha sido ajustado (2026-12-15, subagente do HLD; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o risco do lembrete repetido citava o incidente de 2024 como prova de que o envio repetido acontece, sem dizer que a causa apontada na época foi outra (limite de tempo do job maior que o do worker) nem que os tempos foram ajustados em seguida.
+- **Evidência que denunciou:** `contexto/slack/arquitetura.md:163`, `contexto/slack/arquitetura.md:164`, `contexto/slack/arquitetura.md:165` e `contexto/slack/arquitetura.md:169`, as linhas seguintes à que o HLD citava; os valores ajustados estão no HEAD (`app/Jobs/EnviarLembreteAgendamento.php:19`, `docker-compose.yml:42`).
+- **Correção:** o risco conta o incidente, a causa apontada, o ajuste e o que continua igual no código: o job envia e só depois marca.
+
+### 33. Conferência do diagrama que passava por acaso (2026-12-15, subagente do HLD; pego pelo subagente de revisão)
+
+- **O que aconteceu:** a conferência de que todo serviço do compose está no diagrama procurava o nome em todos os blocos Mermaid juntos. O diagrama de sequência dos lembretes também traz `worker`, `scheduler`, `postgres` e `redis`, então tirar um deles do diagrama de contêineres não era acusado. Na mesma revisão: o link para a ADR-002 escrito com `./` na frente escapava da conferência de ADRs vigentes.
+- **Evidência que denunciou:** os erros plantados pela revisão, repetidos aqui contra o script do commit `61b9795`: `worker` renomeado só no diagrama de contêineres e a ADR-002 linkada com `./`; os dois terminavam com código 0.
+- **Correção:** a conferência olha só o primeiro bloco, o dos contêineres, e exige a definição do nó; o link para ADR é reconhecido com ou sem `./`. Os dois casos passaram a ser acusados.
