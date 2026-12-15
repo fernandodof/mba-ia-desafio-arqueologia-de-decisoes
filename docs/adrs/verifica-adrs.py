@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Confere as ADRs como o avaliador: python3 docs/adrs/verifica-adrs.py (da raiz do repositório).
 
+Confere também o índice (README.md da mesma pasta): linha do tempo igual ao título e aos metadados
+de cada ADR, setas do diagrama Mermaid iguais às relações dos metadados, links e evidências.
+
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
-próprio script numa cópia com erros plantados). Não confere se o texto diz o que a fonte diz
+próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
+ele linka). Não confere se o texto diz o que a fonte diz
 além das citações entre aspas: isso é leitura humana. Formas que o script não enxerga: intervalos
 de linhas, referências sem crases, aspas curvas, links no corpo do texto, nomes de arquivo sem
 extensão e sem barra, relações que não começam com "- " e seções vazias.
@@ -15,6 +19,7 @@ STATUS = {'Proposed', 'Accepted', 'Rejected', 'Deprecated', 'Superseded'}
 INVERSA = {'supersedes': 'superseded by', 'superseded by': 'supersedes', 'amends': 'amended by',
            'amended by': 'amends', 'depends on': None, 'relates to': 'relates to'}
 SECOES = ['## Contexto', '## Opções consideradas', '## Decisão', '## Consequências', '### Positivas', '### Negativas']
+ESTILO = {'supersedes': '==>', 'amends': '-->', 'depends on': '-->', 'relates to': '-.-'}  # seta de cada termo no diagrama do índice
 DATA = r'\d{4}-\d\d-\d\d'
 REF = r'`([^`\s:]+):(\d+)`'  # `caminho:linha`
 feitos, erros, cache = Counter(), [], {}
@@ -40,11 +45,50 @@ def linha(caminho, n):
         return None
 
 
+def evidencias(nome, txt):
+    """Hashes, caminhos, `arquivo:linha` e citações de um texto."""
+    # hashes: entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
+    hashes = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
+    hashes |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
+    confere('tem hash e caminho', hashes, f'{nome}: nenhum hash citado')
+    for h in sorted(hashes):
+        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'{nome}: hash {h} não é um commit do repositório')
+    # `hash` (data, assunto): data e assunto são os do commit (o resto da linha fica no lookahead: há linhas com vários)
+    for h, d, resto in re.findall(r'`([0-9a-f]{7,40})` (?=\((%s), ([^\n]*))' % DATA, txt):
+        ad, _, assunto = git('log', '-1', '--date=short', '--format=%ad %s', h).stdout.strip().partition(' ')
+        confere('data e assunto do commit', ad == d and resto.startswith(assunto + ')'), f'{nome}: {h} é ({ad}, {assunto})')
+    for h, d in re.findall(r'`([0-9a-f]{7,40})`, de (%s)' % DATA, txt):
+        confere('data e assunto do commit', d == git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip(), f'{nome}: {h} não é de {d}')
+
+    # caminhos: extração ingênua, dentro ou fora de crases (qualquer coisa com barra ou com extensão de arquivo)
+    semlinks = re.sub(r'\]\([^)]*\)', ']', txt)
+    cands = set(re.findall(r'[\w.<>*@~-]*(?:/[\w.<>*@~-]+)+/?', semlinks))
+    cands |= set(re.findall(r'(?<![\w/.-])\.?[\w-]+(?:\.[\w-]+)*\.(?:php|md|json|ya?ml|js|css|conf|sh|example|lock|xml|env)\b(?![/\w])', semlinks))
+    cands |= set(re.findall(r'(?<![\w/.-])\.[a-z][\w.-]*', semlinks))  # .env e parecidos
+    cands = {c.rstrip('.') for c in cands if not re.fullmatch(r'[\d/.]+', c)}  # 17/05 é data, não caminho
+    confere('tem hash e caminho', cands, f'{nome}: nenhum caminho citado')
+    for c in sorted(cands):
+        confere('caminhos', git('log', 'main', '--oneline', '--', c).stdout.strip() or git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'{nome}: caminho sem histórico: {c}')
+
+    # `arquivo:linha`: a linha existe e não é vazia; a data escrita ao lado é a da linha
+    for c, n in re.findall(REF, txt):
+        l = linha(c, int(n))
+        confere('arquivo:linha', l and l.strip(), f'{nome}: {c}:{n} não existe ou é linha vazia')
+    for c, n, d in re.findall(REF + r'(?: \(|, (?:de )?)(%s)' % DATA, txt):
+        confere('data ao lado da referência', d in (linha(c, int(n)) or '') + c, f'{nome}: {c}:{n} não é de {d}')
+    # citações: toda aspa vem depois de um `arquivo:linha` na mesma linha e é trecho literal dele
+    for l in txt.split('\n'):
+        for q in re.finditer(r'"([^"]+)"', l):
+            refs = re.findall(REF, l[:q.start()])
+            ok = refs and q.group(1) in (linha(refs[-1][0], int(refs[-1][1])) or '')
+            confere('citações', ok, f'{nome}: "{q.group(1)[:60]}" não está em {":".join(refs[-1]) if refs else "nenhuma referência"}')
+
+
 if git('rev-parse', '--verify', '-q', 'main^{commit}').returncode:
     sys.exit('falta a branch local main (git fetch origin main:main); rode da raiz do repositório')
 arquivos = sorted(glob.glob(PASTA + '/ADR-*.md'))
 confere('quantidade', 8 <= len(arquivos) <= 16, f'{len(arquivos)} ADRs (esperado 8 a 16)')
-meta, anterior = {}, ''
+meta, anterior, indice = {}, '', []
 for i, arq in enumerate(arquivos, 1):
     nome, txt = os.path.basename(arq), open(arq, encoding='utf-8').read()
     # o número esperado é a posição na lista: buraco ou repetição na numeração falha aqui
@@ -71,36 +115,9 @@ for i, arq in enumerate(arquivos, 1):
         if ok:
             rels.append((chave, m.group(1)))
     meta[f'{i:03d}'] = (status[0] if status else '', rels)
+    indice.append((f'{i:03d}', data, ''.join(re.findall(r'^# ADR-\d{3}: (.*)$', txt, re.M)), nome, status[0] if status else ''))
 
-    # hashes: entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
-    hashes = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
-    hashes |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
-    confere('tem hash e caminho', hashes, f'{nome}: nenhum hash citado')
-    for h in sorted(hashes):
-        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'{nome}: hash {h} não é um commit do repositório')
-    # `hash` (data, assunto): data e assunto são os do commit
-    for h, d, resto in re.findall(r'`([0-9a-f]{7,40})` \((%s), ([^\n]*)' % DATA, txt):
-        ad, _, assunto = git('log', '-1', '--date=short', '--format=%ad %s', h).stdout.strip().partition(' ')
-        confere('data e assunto do commit', ad == d and resto.startswith(assunto + ')'), f'{nome}: {h} é ({ad}, {assunto})')
-    for h, d in re.findall(r'`([0-9a-f]{7,40})`, de (%s)' % DATA, txt):
-        confere('data e assunto do commit', d == git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip(), f'{nome}: {h} não é de {d}')
-
-    # caminhos: extração ingênua, dentro ou fora de crases (qualquer coisa com barra ou com extensão de arquivo)
-    semlinks = re.sub(r'\]\([^)]*\)', ']', txt)
-    cands = set(re.findall(r'[\w.<>*@~-]*(?:/[\w.<>*@~-]+)+/?', semlinks))
-    cands |= set(re.findall(r'(?<![\w/.-])\.?[\w-]+(?:\.[\w-]+)*\.(?:php|md|json|ya?ml|js|css|conf|sh|example|lock|xml|env)\b(?![/\w])', semlinks))
-    cands |= set(re.findall(r'(?<![\w/.-])\.[a-z][\w.-]*', semlinks))  # .env e parecidos
-    cands = {c.rstrip('.') for c in cands if not re.fullmatch(r'[\d/.]+', c)}  # 17/05 é data, não caminho
-    confere('tem hash e caminho', cands, f'{nome}: nenhum caminho citado')
-    for c in sorted(cands):
-        confere('caminhos', git('log', 'main', '--oneline', '--', c).stdout.strip() or git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'{nome}: caminho sem histórico: {c}')
-
-    # `arquivo:linha`: a linha existe e não é vazia; a data escrita ao lado é a da linha
-    for c, n in re.findall(REF, txt):
-        l = linha(c, int(n))
-        confere('arquivo:linha', l and l.strip(), f'{nome}: {c}:{n} não existe ou é linha vazia')
-    for c, n, d in re.findall(REF + r'(?: \(|, (?:de )?)(%s)' % DATA, txt):
-        confere('data ao lado da referência', d in (linha(c, int(n)) or '') + c, f'{nome}: {c}:{n} não é de {d}')
+    evidencias(nome, txt)
     # a data da ADR é a de um commit ou rastro citado na linha "Âncora da data" (rastro: data da linha ou do nome do arquivo)
     ancora = ''.join(re.findall(r'^- Âncora da data: (.*)$', cab, re.M))
     datas = {git('log', '-1', '--date=short', '--format=%ad', h).stdout.strip() for h in re.findall(r'`([0-9a-f]{7,40})`', ancora)}
@@ -108,19 +125,39 @@ for i, arq in enumerate(arquivos, 1):
         datas |= set(re.findall(DATA, (linha(c, int(n)) or '') + c))
     confere('data ancorada', data in datas, f'{nome}: data {data} não é a de nenhum commit ou rastro citado na âncora')
 
-    # citações: toda aspa vem depois de um `arquivo:linha` na mesma linha e é trecho literal dele
-    for l in txt.split('\n'):
-        for q in re.finditer(r'"([^"]+)"', l):
-            refs = re.findall(REF, l[:q.start()])
-            ok = refs and q.group(1) in (linha(refs[-1][0], int(refs[-1][1])) or '')
-            confere('citações', ok, f'{nome}: "{q.group(1)[:60]}" não está em {":".join(refs[-1]) if refs else "nenhuma referência"}')
-
 for num, (status, rels) in meta.items():
     for termo, outra in rels:
         inv = INVERSA[termo]
         confere('reciprocidade', inv is None or (inv, num) in meta.get(outra, ('', []))[1], f'ADR-{num} {termo} ADR-{outra}: falta "{inv}" na ADR-{outra}')
     substituida = any(t == 'superseded by' for t, _ in rels)
     confere('status Superseded', (status == 'Superseded') == substituida, f'ADR-{num}: status {status} não combina com "superseded by"')
+
+# índice: linha do tempo e diagrama saem dos metadados acima; o resto é evidência como nas ADRs
+readme = open(PASTA + '/README.md', encoding='utf-8').read() if os.path.exists(PASTA + '/README.md') else ''
+tabela = [f'| ADR-{n} | {d} | [{t}]({a}) | {s} |' for n, d, t, a, s in indice]
+confere('índice: linha do tempo', [l for l in readme.split('\n') if l.startswith('| ADR-')] == tabela, 'README.md: as linhas "| ADR-" não são, em ordem, número, data, título com link e status das ADRs')
+mermaid = ''.join(re.findall(r'```mermaid\n(.*?)```', readme, re.S))
+# depois do cabeçalho, toda linha do diagrama é um nó A001["ADR-001 título"] ou uma seta A001 -->|termo| A002 no estilo da legenda
+nos, setas = [], []
+for l in mermaid.strip().split('\n')[1:]:
+    no, seta = re.fullmatch(r'\s*A(\d{3})\["(.*)"\]', l), re.fullmatch(r'\s*A(\d{3}) (\S+)\|([^|]+)\| A(\d{3})', l)
+    confere('índice: linhas do diagrama', no or (seta and ESTILO.get(seta[3]) == seta[2]), f'README.md: linha do diagrama que não é nó nem seta no estilo da legenda: {l.strip()}')
+    if no:
+        nos.append(no.groups())
+    elif seta:
+        a, _, t, b = seta.groups()
+        setas.append((min(a, b), t, max(a, b)) if t == 'relates to' else (a, t, b))
+confere('índice: nós do diagrama', nos == [(n, f'ADR-{n} {t}') for n, _, t, _, _ in indice], 'README.md: os nós do diagrama não são, em ordem, as ADRs da pasta com o título de cada uma')
+# um par por relação, no sentido do termo direto: (origem, termo, destino); relates to não tem sentido
+pares = {(o, INVERSA[t], n) if t.endswith(' by') else (min(n, o), t, max(n, o)) if t == 'relates to' else (n, t, o)
+         for n, (_, rels) in meta.items() for t, o in rels}
+for a, t, b in sorted(pares ^ set(setas)):
+    confere('índice: setas do diagrama', False, f'README.md: ADR-{a} {t} ADR-{b} ' + ('falta no diagrama' if (a, t, b) in pares else 'não está nos metadados'))
+confere('índice: setas do diagrama', len(setas) == len(set(setas)), 'README.md: seta repetida no diagrama')
+for alvo in re.findall(r'\]\(([^)]*)\)', readme):
+    confere('índice: links', os.path.isfile(f'{PASTA}/{alvo}'), f'README.md: link não resolve na pasta: {alvo}')
+confere('índice: sem URL do desafio', 'github.com' not in readme, 'README.md: traz URL do GitHub')
+evidencias('README.md', readme.replace(mermaid, ''))
 
 for nome, n in feitos.items():
     print(f'{nome}: {n} conferidos, {sum(e.startswith(f"[{nome}]") for e in erros)} falhas')
