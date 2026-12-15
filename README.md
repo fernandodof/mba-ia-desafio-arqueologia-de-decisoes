@@ -39,7 +39,7 @@ Uma ferramenta de IA só, o Claude Code, em papéis separados. Os commits do tra
 
 Apoio, sem IA: o script de conferência; o PlantUML 1.2026.10 com OpenJDK, para o comando do avaliador; o mermaid-cli 12.2.0, para renderizar os diagramas Mermaid antes do push; o navegador, em que a sessão principal abriu o índice e o HLD no GitHub depois do push e viu os três diagramas Mermaid renderizados; e o Docker Compose do repositório, para rodar os testes e a aplicação.
 
-Os plugins do professor não foram instalados. O gerador de C4 parte de um FDD, que este repositório não tem; os três diagramas foram escritos pelo subagente do C4, sem o gerador, com o HLD como mapa e o código como fonte de cada elemento e de cada seta.
+Os plugins do professor não foram instalados, por decisão minha. O gerador de C4 parte de um FDD, que este repositório não tem; os três diagramas foram escritos pelo subagente do C4, sem o gerador, com o HLD como mapa e o código como fonte de cada elemento e de cada seta.
 
 ## Como o trabalho foi organizado
 
@@ -199,8 +199,8 @@ docker compose exec app php artisan test
 ## Limites
 
 - **O que não foi exercitado.** Com a aplicação no ar foram conferidos os testes, as rotas, o agendador, respostas sem autenticação e o fluxo dos lembretes com o driver de log. Não foram exercitados o painel com login feito à mão, a API com um token real fora dos testes, o upload de anexo, o envio de verdade pelo WhatsApp e pelo Twilio, e nada da produção, que o repositório não descreve. A lista completa é o último item dos [riscos do HLD](docs/HLD.md#riscos).
-- **Os 3 Es.** O enunciado só nomeia os três termos, e o material do curso não está no repositório. A leitura usada para descartar os 22 candidatos não vem do curso: foi escrita pela IA no mapeamento, eu a mantive e ela está no índice.
-- **Decisões no meio do caminho.** O mapeamento terminou com 12 dúvidas para eu decidir. O diário não registra resposta minha a elas, e registra que as datas das ADR-001 e ADR-010 foram definidas pela sessão principal.
+- **Os 3 Es.** O enunciado só nomeia os três termos, e o material do curso não está no repositório. A leitura usada para descartar os 22 candidatos não vem do curso: foi escrita pela IA no mapeamento, eu a mantive e ela está no índice. Não há registro de comparação dela com a aula do curso.
+- **Decisões no meio do caminho.** O mapeamento terminou com 12 dúvidas para eu decidir. Respondi a elas em 2026-12-15, aceitando a recomendação em cada uma, no fim do trabalho e não enquanto as ADRs eram escritas. As datas das ADR-001 e ADR-010 foram propostas pela sessão principal e aceitas por mim nessa mesma data.
 - **Os números das revisões.** O que cada revisor leu e rodou está no diário como o relatório dele conta. Ninguém repetiu essas contagens.
-- **Plugins do professor.** Não foram instalados, e a avaliação do que aproveitar deles ficou pendente.
+- **Plugins do professor.** Não foram instalados, por decisão minha: o enunciado deixa livre a escolha de ferramentas, e eles não são critério de aceite.
 - **Verificação final.** A conferência da entrega inteira contra os critérios de aceite foi a issue #9, feita num clone novo do fork, sobre o commit `9aafa1c`: os dois comandos de restrição, o script e o `-checkonly` do avaliador passaram, e nenhum critério conferido falhou. O render dos diagramas e os links no GitHub foram conferidos no navegador pela sessão principal; dos diagramas, só a presença do quadro renderizado. Ficaram de fora os critérios que dependem da lista interna do avaliador. O comando e o resultado de cada item estão no diário.

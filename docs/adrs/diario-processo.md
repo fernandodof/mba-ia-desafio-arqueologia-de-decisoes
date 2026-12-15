@@ -27,7 +27,7 @@ Ferramentas de apoio e situação em 2026-12-14:
   ```
 
   O `-version` responde `PlantUML version 1.2026.10`. O `-checkonly` foi testado fora do repositório com um arquivo C4 mínimo usando `!include <C4/C4_Context>` e terminou com código 0; com um arquivo propositalmente inválido terminou com código 200 e a mensagem "Some diagram description contains errors".
-- **Plugins do professor:** não instalados. A instalação é um comando interativo do Claude Code (`/plugin install <plugin>@fullcycle-claude-marketplace`) que só o usuário roda. Pendente, junto com a avaliação do que aproveitar.
+- **Plugins do professor:** não instalados. A instalação é um comando interativo do Claude Code (`/plugin install <plugin>@fullcycle-claude-marketplace`) que só o usuário roda. Ficou pendente, junto com a avaliação do que aproveitar, até 2026-12-15, quando o autor decidiu não instalar (ver a etapa 11).
 - **`docker compose up`:** não executado até a etapa do HLD; o mapa do HEAD em `notas-fontes.md` vem só da leitura dos arquivos. Em 2026-12-15, a pedido do autor, os contêineres foram levantados como o enunciado descreve (`cp .env.example .env` e `docker compose up -d --build`); o `.env` é ignorado pelo git.
 - **PHP:** em 2026-12-15 o PHP 8.2.36 foi instalado na máquina pelo Homebrew (keg-only, em `/opt/homebrew/opt/php@8.2/bin/php`). Os testes, porém, rodaram dentro do contêiner `app` (PHP 8.2.34), com `docker compose exec app php artisan test`, que é como o README antigo da aplicação documenta: o compose não publica a porta do Postgres para a máquina, e o arquivo do compose não pode ser alterado.
 
@@ -149,6 +149,10 @@ Ferramentas de apoio e situação em 2026-12-14:
    - um segundo subagente, independente, revisou o commit `c6c3199`. Segundo o relatório da revisão, ele refez o fluxo num clone novo próprio, com os próprios scripts de conferência, e reproduziu os números; nenhum critério de aceite falhou. Os apontamentos são sobre o texto deste registro: dois números com o rótulo errado, uma frase larga demais sobre as âncoras e a última frase do item 50;
    - o subagente da verificação final conferiu cada apontamento antes de aplicar (a contagem de hashes distintos com `sort -u` sobre as 12 ADRs juntas, a de caminhos do mesmo jeito, a saída do script guardada do clone em `9aafa1c` e a da ponta da branch, e as linhas de âncora das ADR-001, ADR-002 e ADR-011); todos se confirmaram, e as correções estão em um commit novo, o mesmo que traz esta versão do diário: os números da etapa com o rótulo certo e o commit de onde saem, a frase das âncoras, o item 51 na seção de erros, o registro da conferência no navegador, o prompt que começou esta etapa, e, no `README.md`, o PR da etapa 9, os totais de erros e o item da verificação final nos limites;
    - entre `9aafa1c` e a ponta desta branch só mudam este diário e o `README.md`. O que depende desses dois arquivos (o script, os dois comandos de restrição e os critérios do README) foi rodado de novo sobre o conteúdo que este commit grava, antes de gravá-lo, com o mesmo resultado. A conferência da `main` depois do merge não cabe neste arquivo: fica no comentário de fechamento da issue nº 9.
+   - os três pontos em aberto, decididos pelo autor em 2026-12-15, depois de aberto o PR desta etapa. O autor perguntou quais eram as recomendações; a sessão principal recomendou e o autor aceitou as três (os dois prompts estão na seção de prompts):
+     1. fechar a issue nº 1 sem instalar os plugins do professor: o enunciado diz que a escolha de ferramentas é livre e chama os plugins de "um bom ponto de partida"; eles não são critério de aceite. A issue é fechada pela sessão principal, com um comentário que registra a decisão;
+     2. manter `docs/adrs/ENUNCIADO.md` como cópia literal, com os dois links que ele traz nas linhas 25 e 49, porque é o próprio enunciado; nada do que foi escrito neste trabalho cita o link do desafio;
+     3. confirmar as 12 dúvidas do mapeamento como as ADRs entregues já as resolvem: as doze seguem a recomendação do próprio mapeamento. Na dúvida 10, a leitura dos 3 Es escrita pela IA fica mantida por decisão do autor; não há registro de comparação com a aula do curso. As datas das ADR-001 e ADR-010 foram propostas pela sessão principal e aceitas pelo autor nessa data, junto com as outras dúvidas. O `docs/adrs/mapeamento-decisoes.md` ganhou um parágrafo com essa resposta, e a dúvida 7 passou a dizer quem definiu as duas datas.
 
 Falta só enviar o link do fork.
 
@@ -237,6 +241,18 @@ Para fazer o merge do PR da issue nº 8 (o README do processo) e fazer a issue n
 
 ```
 faça o merge do PR e faça o próximo issue
+```
+
+Para perguntar o que fazer com os pontos em aberto da verificação final, depois de aberto o PR da issue nº 9:
+
+```
+Quais as recomendações para esses pontos em aberto?
+```
+
+Para aceitar as recomendações e mandar fechar os pontos:
+
+```
+Gosatira de fechar esse pontos, alterando o código e docs quando necessário
 ```
 
 ## Briefs da sessão principal para os subagentes
