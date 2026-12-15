@@ -61,6 +61,15 @@ Ferramentas de apoio e situação em 2026-12-14:
    - o subagente de validação conferiu cada apontamento antes de aplicar (todos se confirmaram) e corrigiu em um commit novo, o mesmo que traz esta versão do diário. No script: todo hexadecimal entre crases é hash; o hash precisa ser de commit (`^{commit}`); o caminho é perguntado ao git (`git ls-tree HEAD`), nunca ao disco; a data da ADR é comparada só com o que a linha "Âncora da data" cita; as datas escritas como `(referência, data)` e `hash, de data` passaram a ser conferidas; sem a branch local `main` o script para com uma mensagem clara; e a documentação lista as formas que ele não enxerga. Nas ADRs: os dois commits da remoção do schema por clínica na ADR-011 e na última linha da ADR-002; o item sobre Thiago Fonseca na divergência da ADR-011 reescrito só com fatos; o rótulo de fato posterior no incidente de 2024 da ADR-003; e "têm ligação com" no lugar de "fazem parte de" no `Needs Input` da ADR-007, porque dois dos três commits são posteriores ao fim da migração (`contexto/slack/arquitetura.md:105`);
    - o teste com erros plantados foi refeito com os casos da revisão: hash só de dígitos que não existe, caminho com a caixa trocada, arquivo que existe no disco sem estar no git, hash de árvore no lugar de commit, data da ADR trocada por uma que aparece numa linha citada fora da âncora, data errada nas formas `(referência, data)` e `hash, de data`, e um clone sem a branch `main`. Todos foram acusados; no repositório o script termina com código 0.
 
+7. Índice (issue nº 5), na branch `issue-5-indice`:
+   - um subagente, seguindo a skill `ponytail`, leu o enunciado inteiro, a issue, os metadados das 12 ADRs, o mapeamento e o script de validação;
+   - linha do tempo e diagrama: as 12 linhas da tabela, os 12 nós e as 11 setas do diagrama Mermaid foram geradas por um comando que lê o título e os metadados de cada ADR, não copiadas do mapeamento. Cada par de ADRs com relação tem uma seta, no sentido do termo direto (supersedes, amends, depends on); relates to é uma linha sem ponta;
+   - candidatos descartados: os 22 do mapeamento (D1 a D22) entraram todos, nenhum caiu. Antes de escrever, cada hash foi conferido com `git cat-file -e` e `git log -1 --date=short`, o tamanho de cada commit com `git show --stat`, e cada linha de rastro foi relida com `sed -n`. Cada item diz em qual dos 3 Es falha, e uma tabela mostra os três lado a lado para os 22;
+   - conferência: `docs/adrs/verifica-adrs.py` ganhou a conferência do índice (tabela igual ao título e aos metadados de cada ADR, em ordem; nós e setas do diagrama iguais às relações dos metadados, com termo e sentido; links que resolvem na pasta; nenhuma URL do GitHub) e passou a aplicar ao `README.md` as mesmas conferências de evidência das ADRs (hashes, data e assunto de commit, caminhos, `arquivo:linha` e citações). As conferências de evidência viraram uma função, sem mudar de conteúdo. Resultado: sem falha, código de saída 0;
+   - prova de que a conferência nova discrimina: numa cópia fora do repositório foram plantados 16 erros, um por vez (seta faltando, seta sobrando, termo trocado, sentido invertido, status errado, data errada, título errado, linha da tabela faltando, nó faltando, hash inventado, data errada no segundo commit de uma linha, citação alterada, caminho inventado, linha trocada, link quebrado, URL do GitHub); todos foram acusados, e a cópia sem erro termina com código 0;
+   - o bloco Mermaid foi extraído do arquivo e renderizado em SVG com `npx -y @mermaid-js/mermaid-cli` (mermaid-cli 12.2.0, mermaid 12.4.1): sem erro de sintaxe, 12 nós e 11 rótulos de seta no SVG. Isso prova que a sintaxe é válida nessa versão; o render do GitHub em si só dá para ver depois do push;
+   - os erros pegos nesta etapa estão na seção de erros (itens 22 a 24).
+
 Próximas etapas: a registrar quando acontecerem.
 
 ## Prompts usados
@@ -229,3 +238,21 @@ faça o merge do PR e faça o próximo issue
 - **O que aconteceu:** a conferência "data ancorada" juntava as datas de todos os commits e de todas as linhas de rastro citadas na ADR. Uma data errada passava se coincidisse com um prazo escrito numa linha citada por outro motivo.
 - **Evidência que denunciou:** trocar a data da ADR-011 para 2022-06-17, prazo que aparece numa linha da ata citada no corpo: passava.
 - **Correção:** a data é comparada só com os commits e rastros citados na linha "Âncora da data" dos metadados.
+
+### 22. Pergunta citada como se fosse a afirmação (2026-12-15, subagente do índice; pego por ele mesmo)
+
+- **O que aconteceu:** no descartado D11, o índice dizia que o bug do fuso veio da reescrita do comando na unificação e citava só `contexto/slack/geral.md:32`. Essa linha é uma pergunta de Marcos Teixeira; quem confirma é Juliana Prado, na linha seguinte.
+- **Evidência que denunciou:** `sed -n 32,33p contexto/slack/geral.md`.
+- **Correção:** o item passou a citar a pergunta (`contexto/slack/geral.md:32`) e a confirmação (`contexto/slack/geral.md:33`).
+
+### 23. Tamanho de commit escrito de memória (2026-12-15, subagente do índice; pego por ele mesmo)
+
+- **O que aconteceu:** no descartado D12, o índice dizia que `83763e2` muda duas linhas de um job e uma do compose. A IA escreveu o número sem olhar o commit.
+- **Evidência que denunciou:** `git show --stat 83763e2`: 4 inserções e 2 remoções em `app/Jobs/EnviarLembreteAgendamento.php`, e uma linha trocada em `docker-compose.yml`.
+- **Correção:** o texto passou a dizer seis linhas de um job e uma do compose. Os outros tamanhos citados no índice (D6, D13, D15, D22) foram conferidos do mesmo jeito.
+
+### 24. Script de validação que só conferia o primeiro commit de cada linha (2026-12-15, script da etapa de validação; pego pelo subagente do índice)
+
+- **O que aconteceu:** a conferência de data e assunto do `verifica-adrs.py` usava uma expressão que consumia o resto da linha depois do primeiro `hash` (data, assunto). Numa linha com vários commits, só o primeiro era comparado com o `git log`; isso valia também para as linhas de evidências das ADRs.
+- **Evidência que denunciou:** a contagem. O índice tem 50 commits escritos com data e assunto, e o script dizia ter conferido 47 no total, 26 deles nas ADRs.
+- **Correção:** o resto da linha foi para um lookahead, e cada commit passou a ser conferido: 120 no total, sem falha, nas ADRs e no índice. Um erro plantado na data do segundo commit de uma linha passou a ser acusado.
