@@ -11,11 +11,11 @@ só os três arquivos na pasta, containers do C2 iguais aos serviços do compose
 tecnologia em toda relação do C2, pontas das relações declaradas, termos extintos, caminhos na árvore do HEAD e nomes iguais entre os três níveis. Não
 compila os diagramas (não exige Java); isso é o comando do avaliador, à parte:
 java -jar plantuml.jar -checkonly "docs/c4/*.puml" (tem de terminar com código 0).
-E o README da raiz (README.md, ou o quarto argumento): não é o enunciado, tem o mapa da entrega (seção
-"## Onde está"), os
-prompts mostrados como digitados pelo autor (os blocos da seção "## Prompts" antes de "### Briefs")
-estão iguais no diário, o número de erros é o do diário, links, caminhos, hashes, `arquivo:linha` e
-citações. Os trechos de brief não estão no repositório: o script não os confere.
+E o README da raiz (README.md, ou o quarto argumento): não é o enunciado, os títulos são os de
+SECOES_README e SUB_PROMPTS, o mapa da entrega tem uma linha por parte e a ordem de leitura, cada bloco
+de prompt ou de brief está igual na seção correspondente do diário, os totais de erros são os do
+diário, links, caminhos, hashes, `arquivo:linha` e citações. Não confere se as frases do README dizem
+o que o diário diz: isso é leitura.
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
 próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
@@ -305,28 +305,49 @@ confere('c4: nomes entre os níveis', elementos(c4['3'], 'Container_Boundary') a
 
 # README da raiz: a história do processo. O arquivo mora na raiz, então links e caminhos contam a partir dela
 LEIAME = sys.argv[4] if len(sys.argv) > 4 else 'README.md'
+SECOES_README = ['Onde está cada parte da entrega e ordem de leitura', 'Ferramentas de IA e o papel de cada uma', 'Como o trabalho foi organizado',
+                 'Prompts', 'Erros da IA que foram pegos', 'Como conferir', 'Limites']
+# subseção de prompts do README -> seção do diário onde cada bloco dela tem de estar igual, e o mínimo de blocos
+SUB_PROMPTS = {'Prompts digitados por mim': ('Prompts usados', 2),
+               'Briefs escritos pela sessão principal para os subagentes': ('Briefs da sessão principal para os subagentes', 1)}
 leiame = open(LEIAME, encoding='utf-8').read() if os.path.exists(LEIAME) else ''
 enunciado, diario = (open(f'{PASTA}/{a}', encoding='utf-8').read() for a in ('ENUNCIADO.md', 'diario-processo.md'))
-blocos = lambda t: [b for _, b in re.findall(r'^```(\w*)\n(.*?)^```$', t, re.S | re.M)]  # blocos de código, em ordem
+blocos = lambda t: re.findall(r'^```(\w*)\n(.*?)^```$', t, re.S | re.M)  # blocos de código, em ordem: (linguagem, texto)
+secao = lambda t, titulo, nivel='##': (t.split(f'\n{nivel} {titulo}\n') + [''])[1].split(f'\n{nivel} ')[0]
 prosa = re.sub(r'```.*?```', '', leiame, flags=re.S)
 confere('readme: não é o enunciado', leiame and leiame != enunciado and enunciado.split('\n')[0][2:] not in leiame, f'{LEIAME}: não existe ou ainda é o enunciado')
-mapa = (leiame.split('\n## Onde está') + [''])[1].split('\n## ')[0]  # a seção do mapa da entrega
-for alvo in ['docs/adrs/', 'docs/HLD.md', 'docs/c4/'] + sorted('docs/c4/' + os.path.basename(a) for a in pumls):
+confere('readme: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_README and re.findall(r'^### (.*)$', prosa, re.M) == list(SUB_PROMPTS),
+        'README da raiz: os títulos "## " e "### " não são, em ordem, os de SECOES_README e SUB_PROMPTS')
+# mapa: uma linha de tabela por parte da entrega, os três .puml e a lista numerada da ordem de leitura
+mapa = secao(leiame, SECOES_README[0])
+for alvo in ['docs/adrs/README.md', 'docs/adrs/', 'docs/HLD.md', 'docs/c4/']:
+    confere('readme: mapa da entrega', f'\n| `{alvo}` |' in mapa, f'README da raiz: o mapa da entrega não tem a linha de {alvo}')
+for alvo in sorted('docs/c4/' + os.path.basename(a) for a in pumls):
     confere('readme: mapa da entrega', f'`{alvo}`' in mapa, f'README da raiz: o mapa da entrega não cita {alvo}')
-# prompts do autor: os blocos da seção "## Prompts" antes de "### Briefs"; cada um é um bloco da seção de prompts do diário
-# shortcut: os trechos de brief (depois de "### Briefs") não estão no repositório e não são conferidos
-meus = blocos((leiame.split('\n## Prompts\n') + [''])[1].split('\n## ')[0].split('\n### Briefs')[0])
-confere('readme: prompts do autor', len(meus) >= 2, f'README da raiz: {len(meus)} prompts do autor em bloco de código (mínimo 2)')
-for p in meus:
-    confere('readme: prompts do autor', p in blocos(diario.split('\n## Prompts usados\n')[1].split('\n## ')[0]), f'README da raiz: prompt que não está igual no diário: {p.strip()[:60]}')
-# erros: o total é o do diário, e pelo menos dois vêm com evidência e correção
+confere('readme: mapa da entrega', len(re.findall(r'^\d+\. ', mapa.partition('Ordem sugerida de leitura')[2], re.M)) >= 5, 'README da raiz: falta a lista numerada da ordem sugerida de leitura')
+# prompts: cada bloco de uma subseção está igual na seção correspondente do diário; fora das duas subseções não há bloco de prompt
+prompts, vistos = secao(leiame, 'Prompts'), 0
+for sub, (no_diario, minimo) in SUB_PROMPTS.items():
+    daqui, la = ([b for _, b in blocos(t)] for t in (secao(prompts, sub, '###'), secao(diario, no_diario)))
+    vistos += len(daqui)
+    confere('readme: prompts', len(daqui) >= minimo, f'README da raiz: {len(daqui)} blocos em "{sub}" (mínimo {minimo})')
+    for b in daqui:
+        confere('readme: prompts', b in la, f'README da raiz: bloco de "{sub}" que não está igual em "{no_diario}" do diário: {b.strip()[:50]}')
+confere('readme: prompts', vistos == len(blocos(prompts)), 'README da raiz: bloco de código na seção de prompts fora das duas subseções')
+# fora da seção de prompts, bloco de código só com linguagem (comando); o bloco sem linguagem é prompt e mora na seção
+confere('readme: prompts', all(lang for lang, _ in blocos(leiame.replace(prompts, ''))), 'README da raiz: bloco de código sem linguagem fora da seção de prompts')
+# erros: todo total escrito é o do diário, a linha da conta de quem pegou soma o total, e pelo menos dois vêm com evidência e correção
+# shortcut: todo "N erros" da prosa é lido como total do diário; se o README precisar de outro número de erros, escrever de outro jeito
 n = len(re.findall(r'^### \d+\. ', diario, re.M))
-confere('readme: erros da IA', f'{n} erros' in prosa, f'README da raiz: não diz "{n} erros", que é o total do diário')
+totais = re.findall(r'(\d+) erros', prosa)
+confere('readme: erros da IA', totais and set(totais) == {str(n)}, f'README da raiz: os totais de erros escritos são {totais}; o do diário é {n}')
+conta = [[int(x) for x in re.findall(r'\b\d+\b', l)] for l in prosa.split('\n') if re.match(r'Dos \d+ erros do diário', l)]
+confere('readme: erros da IA', len(conta) == 1 and sum(conta[0][1:]) == n, f'README da raiz: a linha "Dos N erros do diário" falta ou as parcelas dela não somam {n}')
 confere('readme: erros da IA', min(len(re.findall(r'^- %s:' % r, prosa, re.M)) for r in ('Evidência', 'Correção')) >= 2, 'README da raiz: menos de 2 erros com "- Evidência:" e "- Correção:"')
 for alvo in re.findall(r'\]\(([^)]*)\)', prosa):
     arq, _, anc = alvo.partition('#')
     # o arquivo é perguntado ao git (o disco do macOS não diferencia a caixa); link com esquema (http:) não é relativo e falha
-    ok = not arq or (not re.match(r'\w+:', arq) and git('ls-tree', 'HEAD', '--', arq).stdout.startswith('100'))
+    ok = not arq or (not re.match(r'\w+:', arq) and os.path.isfile(arq) and git('ls-tree', 'HEAD', '--', arq).stdout.startswith('100'))
     confere('readme: links', ok and (not anc or anc in ancoras(open(arq, encoding='utf-8').read() if arq else leiame)), f'README da raiz: link não resolve: {alvo}')
 caminhos_head('readme', 'README da raiz', prosa, fora)
 hashes('README da raiz', prosa)
