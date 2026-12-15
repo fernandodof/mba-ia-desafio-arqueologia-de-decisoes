@@ -1,0 +1,91 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+
+' Nível 3 (componentes) do container app da Horalis como está no HEAD. Mesmo sistema de docs/HLD.md.
+' Cada componente traz o caminho do código, e cada relação é uma chamada que existe nele.
+
+LAYOUT_TOP_DOWN()
+
+AddElementTag("scheduler", $bgColor="#5B8E3E", $borderColor="#3F6B26", $fontColor="#FFFFFF", $legendText="componente executado no container scheduler")
+AddElementTag("worker", $bgColor="#B5651D", $borderColor="#8A4A12", $fontColor="#FFFFFF", $legendText="componente executado no container worker")
+AddElementTag("manual", $bgColor="#7A6F9B", $borderColor="#5A5078", $fontColor="#FFFFFF", $legendText="componente executado à mão, por php artisan")
+
+title Horalis: diagrama de componentes do container app (C4 nível 3), estado atual
+
+Container_Ext(nginx, "nginx", "nginx 1.27.5", "Entrada HTTP.")
+
+Container_Boundary(app, "app") {
+    Component(http, "Kernel HTTP e middlewares", "Laravel, Sanctum", "Grupos web (sessão, CSRF) e api (limite de requisições), autenticação e identificação da clínica do usuário. app/Http/Kernel.php, app/Http/Middleware/Authenticate.php, app/Http/Middleware/IdentificarTenant.php")
+    Component(painel, "Painel web", "Controllers Laravel, Blade", "Telas da equipe da clínica: login, agenda, agendamentos, pacientes, anexos, profissionais e lista de espera. routes/web.php, app/Http/Controllers/, app/Rules/Cpf.php, resources/views/")
+    Component(api, "API v1", "Controllers Laravel, JSON", "Login do paciente por token, horários livres, marcar, reagendar e cancelar. routes/api.php, app/Http/Controllers/Api/V1/, app/Http/Resources/AgendamentoResource.php")
+    Component(tenancy, "Tenancy", "PHP, escopo global do Eloquent", "Guarda a clínica do contexto e filtra as consultas por tenant_id. app/Tenancy/TenantContext.php, app/Tenancy/TenantScope.php, app/Tenancy/BelongsToTenant.php. O middleware que define o contexto está em Kernel HTTP e middlewares.")
+    Component(agenda, "Agenda", "PHP", "Horários livres, conflito de horário e dia bloqueado. app/Agenda/Disponibilidade.php, config/feriados.php")
+    Component(anexos, "Anexos", "Laravel Filesystem, disco s3", "Grava o arquivo e gera a URL temporária de download. app/Anexos/ArmazenamentoAnexos.php")
+    Component(models, "Models", "Eloquent", "Agendamento, Paciente, Profissional, Tenant, User e os demais, com os casts de criptografia de CPF e notas clínicas. app/Models/")
+    Component(cripto, "Hash do CPF", "PHP, HMAC-SHA256", "Hash de busca do CPF, que fica criptografado no banco. app/Criptografia/HashCpf.php")
+    Component(eventos, "Evento de status e listeners", "Eventos do Laravel, síncronos", "Registra no log a troca de status e marca a lista de espera quando há cancelamento. app/Events/AgendamentoStatusAlterado.php, app/Listeners/")
+    Component(excecoes, "Tratamento de exceções", "Laravel, SDK sentry-laravel", "Recebe do framework toda exceção não tratada, nos três containers da imagem. app/Exceptions/Handler.php")
+
+    Component(enfileirar, "Comando lembretes:enfileirar", "Comando Artisan agendado", "A cada 10 minutos, seleciona os agendamentos das próximas 24 horas e despacha um job para cada um. app/Console/Kernel.php, app/Console/Commands/EnfileirarLembretes.php", $tags="scheduler")
+    Component(job, "Job EnviarLembreteAgendamento", "Job de fila do Laravel", "Monta a mensagem, envia e grava lembrete_enviado_em. Até 3 tentativas. app/Jobs/EnviarLembreteAgendamento.php", $tags="worker")
+    Component(cadeia, "Cadeia de canais", "PHP", "Monta os canais na ordem WhatsApp e depois SMS e tenta o próximo quando um falha. app/Lembretes/FabricaDeCanais.php, app/Lembretes/CanalComFallback.php, app/Lembretes/CanalLembrete.php. Ligada à interface em app/Providers/AppServiceProvider.php", $tags="worker")
+    Component(canais, "Canais de envio", "Cliente HTTP do Laravel (Guzzle)", "Um canal por provedor. Com o driver log, o canal só escreve no log. app/Lembretes/Canais/WhatsAppCloud.php, app/Lembretes/Canais/SmsTwilio.php, app/Lembretes/Canais/LogCanal.php", $tags="worker")
+    Component(manuais, "Comandos manuais", "Comandos Artisan", "pacientes:criptografar e relatorios:faltas. app/Console/Commands/CriptografarDadosPacientes.php, app/Console/Commands/RelatorioFaltas.php", $tags="manual")
+}
+
+ContainerDb_Ext(postgres, "postgres", "PostgreSQL 16.15", "Banco horalis.")
+ContainerQueue_Ext(redis, "redis", "Redis 7.2.16", "Fila, sessões, cache e travas.")
+ContainerDb_Ext(s3, "s3", "S3Mock 4.7.0 (adobe/s3mock)", "No desenvolvimento, faz o papel do Armazenamento S3.")
+System_Ext(whatsapp, "WhatsApp Cloud API", "API da Meta para envio de mensagens.")
+System_Ext(twilio, "Twilio (SMS)", "API de envio de SMS.")
+System_Ext(sentry, "Sentry", "Serviço de monitoramento de erros.")
+
+Rel(nginx, http, "Repassa as requisições PHP", "FastCGI, public/index.php")
+Rel(http, painel, "Rotas com auth e tenant", "grupo web")
+Rel(http, api, "Rotas com auth:sanctum e tenant", "grupo api")
+Rel(http, redis, "Sessão do painel e contador do limite da API", "protocolo Redis (predis)")
+Rel(http, tenancy, "Define a clínica do contexto", "TenantContext")
+Rel(http, models, "Carrega o usuário ou o paciente autenticado e a clínica dele", "Eloquent")
+
+Rel(painel, models, "Consulta e grava", "Eloquent")
+Rel(painel, agenda, "Confere conflito e dia bloqueado", "chamada PHP")
+Rel(painel, anexos, "Envia o anexo e pede a URL de download", "chamada PHP")
+Rel(painel, cripto, "Busca paciente pelo CPF", "chamada PHP")
+Rel(api, models, "Consulta e grava; trava o profissional ao marcar", "Eloquent, transação")
+Rel(api, agenda, "Horários livres e conflito", "chamada PHP")
+Rel(painel, tenancy, "Lê a clínica do contexto (fuso e id)", "TenantContext")
+Rel(api, tenancy, "Define a clínica no login, pelo slug, e a lê ao listar horários e ao marcar (fuso)", "TenantContext")
+
+Rel(models, tenancy, "Usa o escopo global e preenche o tenant_id", "trait BelongsToTenant")
+Rel(models, cripto, "Recalcula o hash quando o CPF muda", "chamada PHP")
+Rel(models, eventos, "Dispara o evento na troca de status", "evento síncrono")
+Rel(models, postgres, "Lê e grava", "SQL, protocolo PostgreSQL (pdo_pgsql)")
+Rel(agenda, models, "Lê agendamentos, bloqueios e horários de atendimento", "Eloquent")
+Rel(anexos, models, "Cria o registro do anexo", "Eloquent")
+Rel(anexos, s3, "Grava o arquivo", "API S3 sobre HTTP (AWS SDK via Flysystem)")
+Rel(eventos, models, "Marca as entradas da lista de espera", "Eloquent")
+
+Rel(enfileirar, models, "Lê as clínicas e os agendamentos sem lembrete", "Eloquent")
+Rel(enfileirar, redis, "Grava a trava do comando agendado e a de cada lembrete e põe o job na fila notificacoes", "protocolo Redis (predis)")
+Rel(redis, job, "O queue:work retira o job da fila e o executa", "protocolo Redis (predis)")
+Rel(job, models, "Carrega o agendamento e grava lembrete_enviado_em", "Eloquent")
+Rel(job, cadeia, "Envia a mensagem ao paciente", "interface CanalLembrete")
+Rel(cadeia, canais, "Tenta cada canal que aceita o paciente, na ordem", "interface CanalLembrete")
+Rel(canais, whatsapp, "Envia o lembrete por template", "HTTPS/JSON, token Bearer")
+Rel(canais, twilio, "Envia o SMS", "HTTPS, formulário com Basic Auth")
+
+Rel(manuais, models, "Lê os agendamentos do relatório", "Eloquent")
+Rel(manuais, cripto, "Gera o hash ao criptografar o CPF", "chamada PHP")
+Rel(manuais, postgres, "Lê e grava direto nas tabelas, fora do escopo de clínica", "SQL, protocolo PostgreSQL (pdo_pgsql)")
+Rel(excecoes, sentry, "Envia a exceção", "HTTPS (SDK sentry-laravel)")
+
+note as nota_imagem
+  <b>Uma imagem, três containers</b>
+  O código de app/ é uma imagem só (docker/Dockerfile), que roda nos containers
+  app, worker e scheduler. As cores marcam o que só é executado fora do app.
+  Models, Tenancy, Hash do CPF e Tratamento de exceções valem nos três.
+  No worker e no scheduler ninguém define a clínica do contexto: o escopo não filtra.
+end note
+
+SHOW_LEGEND()
+@enduml

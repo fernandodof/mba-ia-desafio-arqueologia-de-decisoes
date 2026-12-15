@@ -1,0 +1,34 @@
+@startuml horalis-c1
+!include <C4/C4_Context>
+
+' Nível 1 (contexto) da Horalis como está no HEAD. Mesmo sistema de docs/HLD.md.
+' Sistemas externos: só os que o código integra (app/Lembretes/Canais/, app/Anexos/, app/Exceptions/Handler.php).
+
+LAYOUT_TOP_DOWN()
+
+title Horalis: diagrama de contexto (C4 nível 1), estado atual
+
+Person(equipe, "Equipe da clínica", "Usuários do painel, com papel admin, recepção ou profissional (app/Models/User.php). O papel não restringe nenhuma tela.")
+Person(paciente, "Paciente", "Marca consultas pelo app e recebe os lembretes no telefone.")
+
+System(horalis, "Horalis", "SaaS de agendamento para clínicas: painel web, API v1 para o app do paciente e lembretes automáticos de consulta. Um monólito Laravel que atende várias clínicas.")
+
+System_Ext(app_paciente, "App do paciente", "App mobile. Fora do repositório: aqui só existe como cliente da API v1 (routes/api.php).")
+System_Ext(whatsapp, "WhatsApp Cloud API", "API da Meta para envio de mensagens. Canal principal dos lembretes (config/lembretes.php).")
+System_Ext(twilio, "Twilio (SMS)", "API de envio de SMS. Segundo canal dos lembretes.")
+System_Ext(s3, "Armazenamento S3", "Armazenamento de objetos com API S3, onde ficam os arquivos dos anexos (config/filesystems.php).")
+System_Ext(sentry, "Sentry", "Serviço de monitoramento de erros.")
+
+Rel(equipe, horalis, "Gerencia agenda, agendamentos, pacientes e anexos", "painel web")
+Rel(paciente, app_paciente, "Consulta horários, marca, reagenda e cancela")
+Rel(app_paciente, horalis, "Chama a API v1 em nome do paciente", "REST/JSON")
+Rel(horalis, whatsapp, "Envia o lembrete da consulta", "HTTPS")
+Rel(horalis, twilio, "Envia o lembrete quando o WhatsApp falha ou o paciente não o aceita", "HTTPS")
+Rel(whatsapp, paciente, "Entrega o lembrete", "WhatsApp")
+Rel(twilio, paciente, "Entrega o lembrete", "SMS")
+Rel(horalis, s3, "Grava os anexos", "API S3")
+Rel(equipe, s3, "Baixa o anexo por URL temporária gerada pela Horalis", "HTTP")
+Rel(horalis, sentry, "Envia as exceções não tratadas", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

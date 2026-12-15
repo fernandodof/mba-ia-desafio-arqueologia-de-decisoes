@@ -6,6 +6,11 @@ de cada ADR, setas do diagrama Mermaid iguais às relações dos metadados, link
 E o HLD (docs/HLD.md, ou o segundo argumento): as dez seções em ordem, caminhos que existem na árvore
 do HEAD, `arquivo:linha`, links, ADRs vigentes linkadas, serviços do compose e termos do que deixou
 de existir (lista fixa em EXTINTOS; o que não está nela, o script não pega).
+E os diagramas C4 (docs/c4, ou o terceiro argumento): um .puml por nível com a biblioteca C4 do nível,
+só os três arquivos na pasta, containers do C2 iguais aos serviços do compose, versões das imagens,
+tecnologia em toda relação do C2, pontas das relações declaradas, termos extintos, caminhos na árvore do HEAD e nomes iguais entre os três níveis. Não
+compila os diagramas (não exige Java); isso é o comando do avaliador, à parte:
+java -jar plantuml.jar -checkonly "docs/c4/*.puml" (tem de terminar com código 0).
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
 próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
@@ -178,14 +183,14 @@ EXTINTOS = (r'(?i)definirschematenant|mailhog|\bminio\b|meilisearch|\bscout\b|x-
             r'|microsserviço|react native')
 hld = open(HLD, encoding='utf-8').read() if os.path.exists(HLD) else ''
 confere('hld: existe', hld, f'{HLD}: não existe')
+compose, composer = open('docker-compose.yml', encoding='utf-8').read(), open('composer.json', encoding='utf-8').read()
+imagens = re.findall(r'image: (\S+)', compose)
+servicos = re.findall(r'^  ([\w-]+):\s*$', compose.split('\nservices:')[1].split('\nvolumes:')[0], re.M)
 if hld:
     diagrama = (re.findall(r'```mermaid\n(.*?)```', hld, re.S) + [''])[0]  # o primeiro bloco Mermaid é o dos contêineres
     prosa = re.sub(r'```.*?```', '', hld, flags=re.S)
     titulos = re.findall(r'^#+ (.*)$', prosa, re.M)
     confere('hld: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_HLD, 'HLD: os títulos "## " não são, em ordem, as dez seções')
-    compose, composer = open('docker-compose.yml', encoding='utf-8').read(), open('composer.json', encoding='utf-8').read()
-    imagens = re.findall(r'image: (\S+)', compose)
-    servicos = re.findall(r'^  ([\w-]+):\s*$', compose.split('\nservices:')[1].split('\nvolumes:')[0], re.M)
     for sv in servicos:
         confere('hld: serviços do compose', f'`{sv}`' in prosa and re.search(r'^\s*%s[\[(]' % sv, diagrama, re.M), f'HLD: serviço {sv} do compose falta no texto ou não é nó do diagrama de contêineres')
     for im in imagens:
@@ -213,6 +218,72 @@ if hld:
         m = re.search(EXTINTOS, re.sub(r'\]\((?:\./)?adrs/ADR-[^)]*\)', '', l))
         confere('hld: nada extinto como atual', not m, f'HLD linha {i}: "{m and m.group(0)}" aparece no texto; o que deixou de existir fica nas ADRs')
     confere('hld: sem URL do desafio', 'github.com' not in hld, 'HLD: traz URL do GitHub')
+
+# C4: um .puml por nível, lidos como texto (compilar é com o -checkonly do avaliador, ver o cabeçalho)
+C4 = sys.argv[3] if len(sys.argv) > 3 else 'docs/c4'
+# shortcut: só enxerga caminho que começa por uma destas pastas ou é um destes arquivos da raiz; ampliar se os diagramas citarem outros
+CAMINHO_C4 = r'(?<![\w/.-])(?:(?:app|config|routes|resources|docker|database|public|tests|docs|contexto)/[\w./-]*[\w/]|docker-compose\.yml|\.env\.example|composer\.json)'
+
+
+def elementos(txt, macro):
+    """{alias: nome} dos elementos de um diagrama cujo macro casa com a expressão."""
+    return dict(re.findall(r'^\s*(?:%s)\((\w+),\s*"([^"]*)"' % macro, txt, re.M))
+
+
+pumls, c4 = glob.glob(C4 + '/*.puml'), {}
+visiveis = [f for f in os.listdir(C4) if not f.startswith('.')] if os.path.isdir(C4) else []  # .DS_Store não conta
+confere('c4: um arquivo por nível', len(pumls) == 3 == len(visiveis), f'{C4}: {len(pumls)} arquivos .puml e {len(visiveis)} entradas visíveis (esperado 3 e 3)')
+rastreados = git('ls-files', '--', C4)  # fora do repositório (cópia de teste) o git recusa e a conferência não se aplica
+confere('c4: um arquivo por nível', rastreados.returncode or sorted(rastreados.stdout.split()) == sorted(pumls), f'{C4}: o git rastreia {rastreados.stdout.split()}, não só os três .puml')
+# versão de cada produto: imagens do compose e do Dockerfile (nginx:1.27.5-alpine dá nginx 1.27.5) e o Laravel do composer.lock
+versoes = dict(re.findall(r'([\w-]+):(\d[\d.]*\d)', ' '.join(imagens + re.findall(r'^FROM (\S+)', open('docker/Dockerfile', encoding='utf-8').read(), re.M))))
+versoes['laravel'] = ''.join(re.findall(r'"name": "laravel/framework",\s*"version": "v?([\d.]+)"', open('composer.lock', encoding='utf-8').read()))
+PRODUTOS = {'nginx': 'nginx', 'postgresql': 'postgres', 'postgres': 'postgres', 'redis': 'redis', 's3mock': 's3mock', 'php': 'php', 'laravel': 'laravel'}
+for n, lib in (('1', 'C4_Context'), ('2', 'C4_Container'), ('3', 'C4_Component')):
+    arqs = [a for a in pumls if re.search(r'(?<![a-z0-9])c%s\.puml$' % n, a)]
+    confere('c4: um arquivo por nível', len(arqs) == 1, f'{C4}: {len(arqs)} arquivos com c{n} no nome')
+    c4[n] = txt = open(arqs[0], encoding='utf-8').read() if arqs else ''
+    confere('c4: biblioteca do nível', re.search(r'^!include\w*\s+\S*\b%s\b' % lib, txt, re.M), f'C{n}: falta o !include de {lib}')
+    todos = elementos(txt, r'\w+')
+    # o número logo depois do nome de um produto é a versão dele ou o começo dela (8.2 de 8.2.34); outros números não são lidos
+    # shortcut: só os produtos de PRODUTOS, e só na tecnologia dos containers; produto com outro nome ou versão na descrição não é visto
+    for tec in re.findall(r'^\s*Container\w*\(\w+,\s*"[^"]*",\s*"([^"]*)"', txt, re.M):
+        for prod, v in re.findall(r'(?i)\b(%s)\s+(\d+(?:\.\d+)*)' % '|'.join(PRODUTOS), tec):
+            certa = versoes.get(PRODUTOS[prod.lower()], '')
+            confere('c4: versões das imagens', (certa + '.').startswith(v + '.'), f'C{n}: {prod} {v} em "{tec}"; a versão é {certa}')
+    # shortcut: a forma toda nomeada (Rel(a, b, $label="x", $techn="y")) é recusada; os diagramas usam a posicional
+    for args in re.findall(r"^\s*(?:Bi)?Rel(?:_\w+)?\((.*?)\)\s*(?:'.*)?$", txt, re.M):
+        # tecnologia: o segundo texto posicional ou um $techn="..."; os outros argumentos nomeados não contam
+        pontas, textos = re.findall(r'\w+', args.split('"')[0])[:2], re.findall(r'"([^"]*)"', re.sub(r'\$\w+="[^"]*"', '', args))
+        textos = textos[:1] + (textos[1:2] or re.findall(r'\$techn="([^"]*)"', args))
+        confere('c4: pontas das relações', len(pontas) == 2 and all(a in todos for a in pontas), f'C{n}: relação com ponta não declarada: {args[:60]}')
+        if n == '2':
+            confere('c4: tecnologia nas relações do C2', len(textos) >= 2 and textos[1].strip(), f'C2: relação sem tecnologia: {args[:60]}')
+    for i, l in enumerate(txt.split('\n'), 1):
+        # seta crua do PlantUML (app --> postgres : grava) escapa dos macros e da conferência de tecnologia
+        confere('c4: tecnologia nas relações do C2', n != '2' or not re.match(r'\s*\w+\s*\S*(?:--|->|\.\.|\.>)\S*\s*\w+\s*(?::.*)?$', l), f'C2 linha {i}: seta fora dos macros Rel: {l.strip()[:60]}')
+        m = re.search(EXTINTOS, l)
+        confere('c4: nada extinto', not m, f'C{n} linha {i}: "{m and m.group(0)}"')
+    for c in sorted(set(re.findall(CAMINHO_C4, txt))):
+        confere('c4: caminhos no HEAD', git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'C{n}: {c} não é caminho da árvore do HEAD')
+    confere('c4: sem URL do desafio', 'github.com' not in txt, f'C{n}: traz URL do GitHub')
+containers = elementos(c4['2'], r'Container(?:Db|Queue)?')
+# todo macro de container do C2, externo ou não, tem de ser serviço do compose; e o serviço tem de ser container não externo
+for sv in sorted(set(servicos) | set(elementos(c4['2'], r'Container(?!_Boundary)\w*'))):
+    confere('c4: serviços do compose no C2', sv in servicos and containers.get(sv) == sv, f'C2: {sv} não é, ao mesmo tempo, serviço do compose e container com esse nome')
+for v in sorted(set(re.findall(r':(\d[\d.]*\d)', ' '.join(imagens)))):
+    confere('c4: versões das imagens', re.search(r'(?<![\d.])%s(?![\d.])' % re.escape(v), c4['2']), f'C2: falta a versão {v} de uma imagem do compose')
+# pessoas e sistemas (e fronteiras de sistema): os do C2 e do C3 existem no C1 com o mesmo nome, e todos os do C1 aparecem no C2
+fora_c1 = set(elementos(c4['1'], r'Person\w*|System\w*').values())
+for n in '23':
+    for nome in sorted(set(elementos(c4[n], r'Person\w*|System\w*').values()) - fora_c1):
+        confere('c4: nomes entre os níveis', False, f'C{n}: pessoa ou sistema "{nome}" não existe no C1')
+for nome in sorted(fora_c1 - set(elementos(c4['2'], r'\w+').values())):
+    confere('c4: nomes entre os níveis', False, f'C1: "{nome}" não aparece no C2')
+# containers citados no C3 (o da fronteira e os de fora dela) existem no C2 com o mesmo nome
+for nome in sorted(set(elementos(c4['3'], r'Container\w*_Ext|Container_Boundary').values()) - set(containers.values())):
+    confere('c4: nomes entre os níveis', False, f'C3: container "{nome}" não existe no C2')
+confere('c4: nomes entre os níveis', elementos(c4['3'], 'Container_Boundary') and elementos(c4['3'], 'Component'), 'C3: falta a fronteira do container ou os componentes')
 
 for nome, n in feitos.items():
     print(f'{nome}: {n} conferidos, {sum(e.startswith(f"[{nome}]") for e in erros)} falhas')
