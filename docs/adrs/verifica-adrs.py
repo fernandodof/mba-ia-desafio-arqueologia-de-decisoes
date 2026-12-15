@@ -3,6 +3,9 @@
 
 Confere também o índice (README.md da mesma pasta): linha do tempo igual ao título e aos metadados
 de cada ADR, setas do diagrama Mermaid iguais às relações dos metadados, links e evidências.
+E o HLD (docs/HLD.md, ou o segundo argumento): as dez seções em ordem, caminhos que existem na árvore
+do HEAD, `arquivo:linha`, links, ADRs vigentes linkadas, serviços do compose e termos do que deixou
+de existir (lista fixa em EXTINTOS; o que não está nela, o script não pega).
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
 próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
@@ -46,7 +49,7 @@ def linha(caminho, n):
 
 
 def evidencias(nome, txt):
-    """Hashes, caminhos, `arquivo:linha` e citações de um texto."""
+    """Hashes e caminhos de um texto, mais o que referencias() confere."""
     # hashes: entre crases, todo hexadecimal (há hashes só de dígitos); fora delas, só o que mistura letra e dígito
     hashes = set(re.findall(r'`([0-9a-f]{7,40})`', txt))
     hashes |= set(re.findall(r'(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w-]|\.\w)', txt))
@@ -70,6 +73,11 @@ def evidencias(nome, txt):
     for c in sorted(cands):
         confere('caminhos', git('log', 'main', '--oneline', '--', c).stdout.strip() or git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'{nome}: caminho sem histórico: {c}')
 
+    referencias(nome, txt)
+
+
+def referencias(nome, txt):
+    """`arquivo:linha`, a data ao lado e as citações de um texto."""
     # `arquivo:linha`: a linha existe e não é vazia; a data escrita ao lado é a da linha
     for c, n in re.findall(REF, txt):
         l = linha(c, int(n))
@@ -158,6 +166,52 @@ for alvo in re.findall(r'\]\(([^)]*)\)', readme):
     confere('índice: links', os.path.isfile(f'{PASTA}/{alvo}'), f'README.md: link não resolve na pasta: {alvo}')
 confere('índice: sem URL do desafio', 'github.com' not in readme, 'README.md: traz URL do GitHub')
 evidencias('README.md', readme.replace(mermaid, ''))
+
+# HLD: retrato do HEAD. Caminho entre crases tem de estar na árvore do HEAD; ter só histórico não basta
+HLD = sys.argv[2] if len(sys.argv) > 2 else 'docs/HLD.md'
+SECOES_HLD = ['Objetivo técnico', 'Arquitetura geral', 'Componentes', 'Fluxo de requisição', 'Modelo de dados',
+              'Interfaces públicas', 'Escalabilidade', 'Segurança', 'Observabilidade', 'Riscos']
+# o que deixou de existir: só pode aparecer dentro do endereço de um link para ADR (o nome do arquivo da ADR-007 traz "vps")
+EXTINTOS = (r'(?i)definirschematenant|mailhog|\bminio\b|meilisearch|\bscout\b|x-clinica|\bjwt\b|graphql|tenants:(migrate|criar)'
+            r'|clinica_<|\bscripts/|storage/app/anexos|storage/framework/sessions|lembretes:enviar|supervisor|\bvps\b|\bsmtp\b'
+            r'|schemas? por clínica|schemas? de clínica|canal de e-mail|lembretes? por e-mail|disco local|sess(ão|ões) em arquivo'
+            r'|microsserviço|react native')
+hld = open(HLD, encoding='utf-8').read() if os.path.exists(HLD) else ''
+confere('hld: existe', hld, f'{HLD}: não existe')
+if hld:
+    blocos = ''.join(re.findall(r'```.*?```', hld, re.S))  # os diagramas Mermaid
+    prosa = re.sub(r'```.*?```', '', hld, flags=re.S)
+    titulos = re.findall(r'^#+ (.*)$', prosa, re.M)
+    confere('hld: seções', re.findall(r'^## (.*)$', prosa, re.M) == SECOES_HLD, 'HLD: os títulos "## " não são, em ordem, as dez seções')
+    compose, composer = open('docker-compose.yml', encoding='utf-8').read(), open('composer.json', encoding='utf-8').read()
+    imagens = re.findall(r'image: (\S+)', compose)
+    servicos = re.findall(r'^  ([\w-]+):\s*$', compose.split('\nservices:')[1].split('\nvolumes:')[0], re.M)
+    for sv in servicos:
+        confere('hld: serviços do compose', f'`{sv}`' in prosa and re.search(r'\b%s\b' % sv, blocos), f'HLD: serviço {sv} do compose falta no texto ou no diagrama')
+    for im in imagens:
+        confere('hld: serviços do compose', f'`{im}`' in prosa, f'HLD: imagem {im} do compose não aparece')
+    # com barra e sem ser caminho: só imagem do compose e pacote do composer.json; rota começa com barra
+    fora = set(imagens) | set(re.findall(r'"([\w.-]+/[\w.-]+)":', composer))
+    for t in sorted({t for t in re.findall(r'`([^`]+)`', prosa) if not re.search(r'\s', t)}):
+        if t.startswith('/') or t in fora or not ('/' in t or re.search(r'\.(php|md|json|ya?ml|sh|conf|ini|sql|xml|example|lock|py|puml|css)(:|$)', t)):
+            continue
+        c = re.sub(r':\d+$', '', t).rstrip('/')
+        confere('hld: caminhos no HEAD', git('ls-tree', 'HEAD', '--', c).stdout.strip(), f'HLD: {t} não é caminho (ou caminho:linha) da árvore do HEAD')
+    for h in sorted(set(re.findall(r'`([0-9a-f]{7,40})`', prosa))):
+        confere('hashes', git('cat-file', '-e', h + '^{commit}').returncode == 0, f'HLD: hash {h} não é um commit do repositório')
+    referencias('HLD', prosa)
+    ancoras = {re.sub(r'[^\w\- ]', '', t.lower()).replace(' ', '-') for t in titulos}
+    for alvo in re.findall(r'\]\(([^)]*)\)', prosa):
+        ok = alvo[1:] in ancoras if alvo.startswith('#') else os.path.isfile(os.path.join(os.path.dirname(HLD), alvo))
+        confere('hld: links', ok, f'HLD: link não resolve: {alvo}')
+    # toda ADR Accepted é linkada; a que não está em vigor (Superseded) não é
+    linkadas = set(re.findall(r'\]\(adrs/ADR-(\d{3})-', prosa))
+    for num, (status, _) in meta.items():
+        confere('hld: ADRs vigentes', (num in linkadas) == (status == 'Accepted'), f'HLD: ADR-{num} ({status}) ' + ('linkada como atual' if num in linkadas else 'sem link'))
+    for i, l in enumerate(hld.split('\n'), 1):
+        m = re.search(EXTINTOS, re.sub(r'\]\(adrs/ADR-[^)]*\)', '', l))
+        confere('hld: nada extinto como atual', not m, f'HLD linha {i}: "{m and m.group(0)}" aparece no texto; o que deixou de existir fica nas ADRs')
+    confere('hld: sem URL do desafio', 'github.com' not in hld, 'HLD: traz URL do GitHub')
 
 for nome, n in feitos.items():
     print(f'{nome}: {n} conferidos, {sum(e.startswith(f"[{nome}]") for e in erros)} falhas')
