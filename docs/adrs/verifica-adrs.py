@@ -205,7 +205,8 @@ if hld:
         ok = alvo[1:] in ancoras if alvo.startswith('#') else os.path.isfile(os.path.join(os.path.dirname(HLD), alvo))
         confere('hld: links', ok, f'HLD: link não resolve: {alvo}')
     # toda ADR Accepted é linkada; a que não está em vigor (Superseded) não é
-    linkadas = set(re.findall(r'\]\((?:\./)?adrs/ADR-(\d{3})-', prosa))
+    # link direto com qualquer caminho até o arquivo da ADR, ou definição de link por referência ([rótulo]: destino)
+    linkadas = set(re.findall(r'(?:\]\(|^\[[^\]]+\]:\s*)[^)\s]*ADR-(\d{3})-', prosa, re.M))
     for num, (status, _) in meta.items():
         confere('hld: ADRs vigentes', (num in linkadas) == (status == 'Accepted'), f'HLD: ADR-{num} ({status}) ' + ('linkada como atual' if num in linkadas else 'sem link'))
     for i, l in enumerate(hld.split('\n'), 1):

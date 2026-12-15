@@ -88,7 +88,9 @@ Ferramentas de apoio e situação em 2026-12-14:
    - um segundo subagente, independente, revisou o commit `61b9795`. Segundo o relatório da revisão, ele montou o próprio retrato do código antes de comparar, leu as cerca de 370 referências `caminho:linha` do HLD, refez o schema a partir das 26 migrations e plantou 36 erros contra o script. Não apontou fato errado; apontou uma contradição entre dois riscos, um incidente citado sem o desfecho, omissões, repetição e dois furos nas conferências novas do script;
    - o subagente do HLD conferiu cada apontamento antes de aplicar e todos se confirmaram; as correções estão em um commit novo, o mesmo que traz esta versão do diário. Conferido com a aplicação rodando, sem escrever no banco nem no repositório: a lista de rotas comparada linha a linha com as tabelas do HLD (as 22 batem; a rota `/` aceita qualquer método, e o HLD dizia GET); as quatro rotas que vêm de pacotes (`sanctum/csrf-cookie` e três `_ignition/*`), com a condição de cada uma lida no código do pacote dentro do contêiner e, no caso do Ignition, a lista de rotas pedida de novo com `APP_DEBUG=false` (as três continuam registradas; o que muda é o middleware do pacote); o prazo padrão de `withoutOverlapping()` no `laravel/framework` v10.50.3 (1440 minutos); duas chamadas ao login da API com `X-Forwarded-For` diferente, que descontaram do mesmo contador; e os logs do `scheduler` e do `worker` no disparo das 08:10, com uma consulta `SELECT` no Postgres: cinco jobs, cinco lembretes pelo driver `log`, cinco agendamentos marcados, nenhum job falho. Uma tentativa de ler a configuração com `php artisan tinker` falhou (o usuário do contêiner não pode gravar o histórico do tinker) e foi trocada por `php artisan config:show`;
    - no HLD: a nota de que nada tinha sido executado virou o relato do que foi e do que não foi exercitado; entraram as rotas de pacotes, a frase sobre o que nenhuma rota cria, o disco padrão `local` que ninguém usa, a aresta do Sentry para o `scheduler` e três riscos novos (limite do login atrás de balanceador, rotas de depuração, trava de 24 horas), 22 no total; os riscos de lembrete repetido e de provedores foram reescritos (itens 31 e 32); o parágrafo de testes encolheu, e fatos repetidos (limite da API, URL temporária) ficaram em uma seção só;
-   - no script: o serviço do compose precisa ser um nó do primeiro bloco Mermaid, o dos contêineres, e o link para ADR é reconhecido também com `./` na frente. Os dois casos da revisão foram plantados contra o script do commit `61b9795` (passavam, código 0) e contra o novo (acusados); com eles o teste tem 27 erros plantados, todos acusados. Os dois blocos Mermaid foram renderizados de novo com o mermaid-cli, sem erro.
+   - no script: o serviço do compose precisa ser um nó do primeiro bloco Mermaid, o dos contêineres, e o link para ADR é reconhecido também com `./` na frente. Os dois casos da revisão foram plantados contra o script do commit `61b9795` (passavam, código 0) e contra o novo (acusados); com eles e com um terceiro caso acrescentado nesta correção (serviço citado só em seta, sem nó), o teste tem 27 erros plantados (24 + 3), todos acusados. Os dois blocos Mermaid foram renderizados de novo com o mermaid-cli, sem erro.
+   - a pedido do autor, três conferências a mais antes do merge. A sessão principal viu no navegador, em 2026-12-15, que o diagrama de `docs/adrs/README.md` (na `main`) e os dois blocos Mermaid do HLD (na branch `issue-6-hld`) renderizam no GitHub; o de contêineres sai largo, com texto pequeno, legível com o zoom. A sessão principal também exercitou as três rotas do Ignition, passando as requisições pelo kernel HTTP dentro do contêiner `app` em quatro combinações de `APP_DEBUG` e `APP_ENV`: com depuração ligada e ambiente `local`, 200, 302 e 302; nas outras três (depuração desligada em `local`, ligada em `production`, desligada em `production`), 404 nas três rotas. O ambiente `development` e a variável `IGNITION_ENABLE_RUNNABLE_SOLUTIONS` não foram exercitados; foram lidos no código do pacote. E um terceiro subagente, independente, revisou o commit `839f675`: segundo o relatório, a condição das rotas do Ignition estava errada no HLD, o risco do lembrete repetido tinha um "só" a mais, o 401 da API valia apenas com um cabeçalho, o corte anterior tinha tirado os códigos 409 e 422 do contrato da API, e dois formatos de link escapavam do script;
+   - o subagente do HLD conferiu cada apontamento antes de aplicar (o código do pacote no contêiner, as linhas dos dois canais, `curl` na API com e sem o cabeçalho `Accept`: 401 e 302) e todos se confirmaram; as correções estão em um commit novo, o mesmo que traz esta versão do diário. No HLD: a condição completa das rotas do Ignition e o que foi exercitado; o risco do lembrete repetido reescrito com os três caminhos de reenvio e os valores ajustados (30, 60 e 90 segundos); a frase de risco que faltava nos itens 12 e 14; os códigos 409 e 422 de volta na tabela da API; o 401 e o 302 sem token; a linha certa do log do listener; "fora dos testes" onde se dizia que só o seed cria; e a lista do que foi e não foi exercitado atualizada. No script: a conferência das ADRs linkadas reconhece o link com qualquer caminho até o arquivo da ADR e a definição de link por referência. Os dois casos (`adrs/../adrs/` e link por referência) passavam no script do commit `839f675` (código 0) e são acusados no novo; o teste tem agora 29 erros plantados, todos acusados, e no repositório o script termina com código 0. Os blocos Mermaid não mudaram.
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -141,6 +143,18 @@ Para instalar o PHP e rodar os testes da aplicação, durante a etapa do HLD:
 
 ```
 installe php e rode os testes
+```
+
+Para saber o que ainda faltava conferir antes do merge do PR do HLD:
+
+```
+O que falta testar para antes to merge
+```
+
+Para mandar fazer as três conferências que a resposta listou (o render dos diagramas no GitHub, uma segunda revisão independente do commit de correções e as rotas do Ignition com a depuração desligada):
+
+```
+sim, faça os três
 ```
 
 ## Erros da IA que foram pegos
@@ -348,3 +362,27 @@ installe php e rode os testes
 - **O que aconteceu:** a conferência de que todo serviço do compose está no diagrama procurava o nome em todos os blocos Mermaid juntos. O diagrama de sequência dos lembretes também traz `worker`, `scheduler`, `postgres` e `redis`, então tirar um deles do diagrama de contêineres não era acusado. Na mesma revisão: o link para a ADR-002 escrito com `./` na frente escapava da conferência de ADRs vigentes.
 - **Evidência que denunciou:** os erros plantados pela revisão, repetidos aqui contra o script do commit `61b9795`: `worker` renomeado só no diagrama de contêineres e a ADR-002 linkada com `./`; os dois terminavam com código 0.
 - **Correção:** a conferência olha só o primeiro bloco, o dos contêineres, e exige a definição do nó; o link para ADR é reconhecido com ou sem `./`. Os dois casos passaram a ser acusados.
+
+### 34. Risco afirmando uma condição que o pacote não tem (2026-12-15, subagente do HLD; pego pelo subagente da segunda revisão e pela sessão principal)
+
+- **O que aconteceu:** o HLD dizia que as rotas do Ignition respondem 404 "se a depuração está desligada ou o ambiente não é local", e o risco dizia que, com a depuração ligada, elas respondem sem autenticação. A IA tinha lido o código do pacote e resumiu a condição pela metade: faltavam o ambiente `development` e a variável que decide em qualquer ambiente, e a frase do risco é falsa para depuração ligada em ambiente `production`.
+- **Evidência que denunciou:** a execução das três rotas em quatro combinações de depuração e ambiente (404 nas três com depuração ligada e `production`) e a releitura do `RunnableSolutionsGuard.php` do pacote, no contêiner.
+- **Correção:** a tabela de rotas de pacotes traz a condição na ordem do código e separa o que foi exercitado do que foi só lido; o risco usa a condição completa.
+
+### 35. Um "só" que o código não sustenta (2026-12-15, subagente do HLD; pego pelo subagente da segunda revisão)
+
+- **O que aconteceu:** ao corrigir o risco do lembrete repetido (item 32), a IA escreveu que o segundo job "só envia de novo se o primeiro ainda estiver na fila ou em execução". Há outro caminho: o provedor aceita a mensagem, a chamada HTTP estoura o limite, o canal lança exceção e o job falha sem marcar; cada nova tentativa chama o provedor de novo.
+- **Evidência que denunciou:** `app/Lembretes/Canais/SmsTwilio.php:30` e `app/Lembretes/Canais/WhatsAppCloud.php:33` (limite de 10 segundos), e `contexto/slack/arquitetura.md:163`, que descreve esse sintoma em 2024.
+- **Correção:** o risco diz quando a execução seguinte não envia (a anterior já marcou) e os três casos em que envia de novo; o risco dos provedores passou a combinar com ele.
+
+### 36. "401 sem token" medido com um cabeçalho que o texto não citava (2026-12-15, subagente do HLD; pego pelo subagente da segunda revisão)
+
+- **O que aconteceu:** o HLD dizia que a API sem token responde 401. O `curl` que a IA rodou mandava `Accept: application/json`; sem esse cabeçalho a resposta é outra.
+- **Evidência que denunciou:** `app/Http/Middleware/Authenticate.php:15` e dois `curl` em `/api/v1/agendamentos`: 401 com o cabeçalho, 302 para o login sem ele.
+- **Correção:** o HLD diz os dois casos, na seção da API e na lista do que foi exercitado.
+
+### 37. Teste das rotas do Ignition que não testava a variável trocada (2026-12-15, sessão principal; pego por ela mesma)
+
+- **O que aconteceu:** a primeira tentativa de exercitar as rotas do Ignition com a depuração desligada usou `php artisan serve` com `APP_DEBUG=false` e recebeu 200, o que parecia desmentir o código do pacote. O `serve` não repassa `APP_DEBUG` ao servidor que ele inicia, então a aplicação continuava com a depuração ligada.
+- **Evidência que denunciou:** imprimir a configuração efetiva junto com a resposta.
+- **Correção:** as requisições passaram a ser feitas pelo kernel HTTP num script rodado no contêiner com as variáveis definidas, imprimindo a configuração efetiva; com a depuração desligada as três rotas respondem 404.
