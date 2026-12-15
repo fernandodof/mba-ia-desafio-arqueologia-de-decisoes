@@ -12,7 +12,7 @@ O registro completo do processo é o [diário de processo](docs/adrs/diario-proc
 | `docs/adrs/` | As 12 ADRs (arquivos de nome ADR-001 a ADR-012), no formato MADR, com status, data, âncora da data, relações, evidências e `Needs Input` |
 | `docs/HLD.md` | HLD do sistema no HEAD: as dez seções, com 22 riscos e links para as 11 ADRs vigentes |
 | `docs/c4/` | C4 em PlantUML: `docs/c4/horalis-c1.puml` (contexto), `docs/c4/horalis-c2.puml` (containers) e `docs/c4/horalis-c3.puml` (componentes do container da aplicação) |
-| `docs/adrs/diario-processo.md` | Diário: ferramentas, ordem do trabalho, prompts e os 50 erros da IA que foram pegos |
+| `docs/adrs/diario-processo.md` | Diário: ferramentas, ordem do trabalho, prompts e os 51 erros da IA que foram pegos |
 | `docs/adrs/verifica-adrs.py` | Script que confere a entrega contra o git e os arquivos (ver [Como conferir](#como-conferir)) |
 | `docs/adrs/notas-fontes.md` e `docs/adrs/mapeamento-decisoes.md` | Artefatos intermediários: o inventário das fontes e o mapa dos 34 candidatos. Não são ADRs |
 | `docs/adrs/ENUNCIADO.md` | Cópia do enunciado |
@@ -56,11 +56,11 @@ O desafio foi dividido em 9 issues, e cada uma passou pelo mesmo ciclo: um subag
 | 6. HLD | #6, PR #15 | O código no HEAD com número de linha; depois, a meu pedido, a aplicação no ar: 60 testes, lista de rotas, agendador e o fluxo dos lembretes | `docs/HLD.md` |
 | 7. C4 | #7, PR #16 | O HLD como mapa e o código que cada diagrama afirma; o comando do avaliador rodado a cada nível | Os três arquivos de `docs/c4/` |
 | 8. README | #8, PR #17 | O diário, o histórico do git e as issues e PRs | Este arquivo |
-| 9. Verificação final | #9 | Um clone novo do fork público, feito do GitHub; o fluxo do avaliador e os critérios de aceite, um a um, com o script e à mão | O registro no diário; nenhum artefato da entrega alterado |
+| 9. Verificação final | #9, PR #18 | Um clone novo do fork público, feito do GitHub; o fluxo do avaliador e os critérios de aceite, um a um, com o script e à mão; a sessão principal, o render e os links no GitHub | O registro no diário; nenhum artefato da entrega alterado |
 
 O que as revisões mudaram: toda revisão levou a mudanças no artefato ou nas conferências da etapa.
 
-Dos 50 erros do diário, 17 foram pegos por quem os cometeu, 22 pelo subagente de revisão independente, 6 pela segunda revisão do HLD e do C4, 3 pelo subagente de validação e 2 pelo subagente de uma etapa seguinte.
+Dos 51 erros do diário, 17 foram pegos por quem os cometeu, 23 pelo subagente de revisão independente, 6 pela segunda revisão do HLD e do C4, 3 pelo subagente de validação e 2 pelo subagente de uma etapa seguinte.
 
 Os pegos por quem os cometeu apareceram na releitura do rascunho contra a fonte, num comando rodado sobre a fonte, na imagem renderizada, na conferência mecânica ou no teste com erros plantados.
 
@@ -142,7 +142,7 @@ Do your own independent pass over the evidence — do not just audit the documen
 
 ## Erros da IA que foram pegos
 
-O diário lista os 50 erros, cada um com o que aconteceu, a evidência e a correção: [Erros da IA que foram pegos](docs/adrs/diario-processo.md#erros-da-ia-que-foram-pegos). Seis deles, abaixo: quatro em que a IA preencheu uma lacuna com o que soava razoável e dois em que uma conferência parecia prova e não era. O número entre parênteses é o do item no diário.
+O diário lista os 51 erros, cada um com o que aconteceu, a evidência e a correção: [Erros da IA que foram pegos](docs/adrs/diario-processo.md#erros-da-ia-que-foram-pegos). Seis deles, abaixo: quatro em que a IA preencheu uma lacuna com o que soava razoável e dois em que uma conferência parecia prova e não era. O número entre parênteses é o do item no diário.
 
 Nenhum deles foi pego por mim lendo o texto: o diário não registra nenhum caso assim. O que fiz foi montar o ciclo (um subagente implementa, outro revisa, o primeiro corrige), pedir conferências a mais no HLD e no C4 e decidir o merge. Quem achou cada erro foi um subagente, um script ou a sessão principal, e está dito em cada item.
 
@@ -203,4 +203,4 @@ docker compose exec app php artisan test
 - **Decisões no meio do caminho.** O mapeamento terminou com 12 dúvidas para eu decidir. O diário não registra resposta minha a elas, e registra que as datas das ADR-001 e ADR-010 foram definidas pela sessão principal.
 - **Os números das revisões.** O que cada revisor leu e rodou está no diário como o relatório dele conta. Ninguém repetiu essas contagens.
 - **Plugins do professor.** Não foram instalados, e a avaliação do que aproveitar deles ficou pendente.
-- **Verificação final.** A conferência da entrega inteira contra os critérios de aceite foi a issue #9, feita num clone novo do fork, sobre o commit `9aafa1c`: os dois comandos de restrição, o script e o `-checkonly` do avaliador passaram, e nenhum critério conferido falhou. Ficou de fora o que o subagente dessa etapa não tem como conferir: os critérios que dependem da lista interna do avaliador, e o render dos diagramas e os links no GitHub, que pedem o navegador. O comando e o resultado de cada item estão no diário.
+- **Verificação final.** A conferência da entrega inteira contra os critérios de aceite foi a issue #9, feita num clone novo do fork, sobre o commit `9aafa1c`: os dois comandos de restrição, o script e o `-checkonly` do avaliador passaram, e nenhum critério conferido falhou. O render dos diagramas e os links no GitHub foram conferidos no navegador pela sessão principal; dos diagramas, só a presença do quadro renderizado. Ficaram de fora os critérios que dependem da lista interna do avaliador. O comando e o resultado de cada item estão no diário.
