@@ -69,6 +69,9 @@ Ferramentas de apoio e situação em 2026-12-14:
    - prova de que a conferência nova discrimina: numa cópia fora do repositório foram plantados 16 erros, um por vez (seta faltando, seta sobrando, termo trocado, sentido invertido, status errado, data errada, título errado, linha da tabela faltando, nó faltando, hash inventado, data errada no segundo commit de uma linha, citação alterada, caminho inventado, linha trocada, link quebrado, URL do GitHub); todos foram acusados, e a cópia sem erro termina com código 0;
    - o bloco Mermaid foi extraído do arquivo e renderizado em SVG com `npx -y @mermaid-js/mermaid-cli` (mermaid-cli 12.2.0, mermaid 12.4.1): sem erro de sintaxe, 12 nós e 11 rótulos de seta no SVG. Isso prova que a sintaxe é válida nessa versão; o render do GitHub em si só dá para ver depois do push;
    - os erros pegos nesta etapa estão na seção de erros (itens 22 a 24).
+   - um segundo subagente, independente, revisou o commit `c641e5a`. Segundo o relatório da revisão, ele extraiu por conta própria títulos, status, datas e relações das ADRs e comparou com a tabela e o diagrama (iguais); renderizou o diagrama com o mermaid-cli e olhou o PNG; conferiu as evidências dos 22 descartados (corretas); e plantou os próprios erros contra o script. Os problemas apontados estavam na aplicação dos 3 Es na tabela dos descartados e em três furos das conferências novas do script;
+   - o primeiro subagente conferiu cada apontamento antes de aplicar (`git show d93c79b`, `git show 33e9bfb -- config/filesystems.php`, `sed -n` nas linhas dos rastros que citam o Sentry, as linhas de âncora das 12 ADRs); todos se confirmaram e foram aplicados em um commit novo, o mesmo que traz esta versão do diário. No índice: evidente passou a sim em D6, D13, D15, D16 e D17, que continuam fora por estrutural; D15 e D4 ganharam o motivo que o commit sustenta; D20 passou a estrutural sim e falha só em estável; D12 e D19 passaram a falhar também em estável, por serem ajustes; D1 passou a falhar também em estrutural e D14 deixou de falhar em estável; o texto diz que a leitura dos 3 Es é do autor; e três frases que diziam mais do que as ADRs mostram foram ajustadas (commit ao lado da âncora, quem poderia responder, menções ao Sentry). No script: toda linha do diagrama precisa ser um nó ou uma seta com rótulo, no estilo de linha que a legenda dá ao termo; o rótulo de cada nó é comparado com o título da ADR; e a tabela é comparada linha a linha com o que os metadados geram, de modo que linha a mais ou fora do formato falha;
+   - os casos da revisão foram plantados numa cópia fora do repositório (seta sem rótulo, seta com rótulo no meio, linha de tabela a mais sem link, linha repetida com outro status, nó com título de outra ADR, seta com o estilo de outro termo), junto com seta repetida e os casos de antes; todos foram acusados, e no repositório o script termina com código 0. O bloco Mermaid não mudou nesta correção. O render do próprio GitHub ainda precisa ser conferido depois do push. Os erros pegos pela revisão estão na seção de erros (itens 25 a 27).
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -100,6 +103,12 @@ faça o merge do PR e faça o próximo issue
 ```
 
 Para fazer o merge do PR da issue nº 3 e implementar a issue nº 4 (a validação). É o mesmo texto do prompt anterior, repetido:
+
+```
+faça o merge do PR e faça o próximo issue
+```
+
+Para fazer o merge do PR da issue nº 4 e implementar a issue nº 5 (o índice). É o mesmo texto do prompt anterior, repetido:
 
 ```
 faça o merge do PR e faça o próximo issue
@@ -256,3 +265,21 @@ faça o merge do PR e faça o próximo issue
 - **O que aconteceu:** a conferência de data e assunto do `verifica-adrs.py` usava uma expressão que consumia o resto da linha depois do primeiro `hash` (data, assunto). Numa linha com vários commits, só o primeiro era comparado com o `git log`; isso valia também para as linhas de evidências das ADRs.
 - **Evidência que denunciou:** a contagem. O índice tem 50 commits escritos com data e assunto, e o script dizia ter conferido 47 no total, 26 deles nas ADRs.
 - **Correção:** o resto da linha foi para um lookahead, e cada commit passou a ser conferido: 120 no total, sem falha, nas ADRs e no índice. Um erro plantado na data do segundo commit de uma linha passou a ser acusado.
+
+### 25. Regra declarada no índice e quebrada em cinco linhas da tabela (2026-12-15, subagente do índice; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o índice declara que faltar o porquê não tira ninguém, e é por isso que a ADR-007 é ADR. Mesmo assim, D6, D13, D15, D16 e D17 estavam marcados como falhando em evidente por não terem motivo, alternativa ou discussão em rastro, enquanto D8, D18 e D19, na mesma situação (commits, sem discussão), estavam com sim. Na mesma tabela, D12 e D19 se chamavam ajustes e estavam como estáveis, contra a definição escrita logo acima, e D20 estava como não estrutural ao lado do D5, que é do mesmo tipo e estava como estrutural.
+- **Evidência que denunciou:** a leitura da tabela contra as duas regras e as três definições do próprio arquivo.
+- **Correção:** as células e os textos foram alinhados (ver a etapa 7), e a tabela foi relida inteira: mesma situação, mesma célula; todo não tem o motivo no item.
+
+### 26. Argumento de um descartado que contradizia outro descartado e uma ADR (2026-12-15, subagente do índice; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o D15 dizia que o scheduler em contêiner próprio não era estrutural por estar só no `docker-compose.yml`, que é o ambiente de desenvolvimento. O D10 chama de estrutural um buscador que também só aparece no compose, e a ADR-003 cita um commit do compose (`e4cf1d5`) como implementação.
+- **Evidência que denunciou:** `git show d93c79b`, que mostra o que o commit faz de fato: um serviço a mais com a mesma imagem e o comando `php artisan schedule:work`.
+- **Correção:** o motivo do D15 passou a ser esse: não entra tecnologia, banco nem integração nova. O mesmo tipo de correção foi feito no D4, que estava fora por falta de motivo nos anexos e passou a citar o que `33e9bfb` faz (um disco com o driver padrão).
+
+### 27. Conferências do índice que deixavam passar três erros (2026-12-15, subagente do índice; pego pelo subagente de revisão)
+
+- **O que aconteceu:** as conferências novas do `verifica-adrs.py` só olhavam o que casava com a expressão esperada. Passavam: uma seta sem rótulo entre barras, uma linha a mais na tabela fora do formato, um nó com o título de outra ADR e uma seta com o estilo de linha de outro termo.
+- **Evidência que denunciou:** os erros plantados pela revisão numa cópia do índice: o script terminava com código 0.
+- **Correção:** o script passou a exigir que toda linha do diagrama e toda linha de tabela que começa com o número de uma ADR sejam as esperadas, em vez de procurar só as que casam. Os quatro casos plantados passaram a ser acusados.

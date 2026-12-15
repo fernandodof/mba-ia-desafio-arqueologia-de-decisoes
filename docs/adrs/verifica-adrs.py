@@ -5,7 +5,8 @@ Confere também o índice (README.md da mesma pasta): linha do tempo igual ao t�
 de cada ADR, setas do diagrama Mermaid iguais às relações dos metadados, links e evidências.
 
 Sai com código 1 se algo falhar. Opcional: outra pasta de ADRs como argumento (para testar o
-próprio script numa cópia com erros plantados). Não confere se o texto diz o que a fonte diz
+próprio script numa cópia com erros plantados; a cópia precisa do README.md e dos arquivos que
+ele linka). Não confere se o texto diz o que a fonte diz
 além das citações entre aspas: isso é leitura humana. Formas que o script não enxerga: intervalos
 de linhas, referências sem crases, aspas curvas, links no corpo do texto, nomes de arquivo sem
 extensão e sem barra, relações que não começam com "- " e seções vazias.
@@ -18,6 +19,7 @@ STATUS = {'Proposed', 'Accepted', 'Rejected', 'Deprecated', 'Superseded'}
 INVERSA = {'supersedes': 'superseded by', 'superseded by': 'supersedes', 'amends': 'amended by',
            'amended by': 'amends', 'depends on': None, 'relates to': 'relates to'}
 SECOES = ['## Contexto', '## Opções consideradas', '## Decisão', '## Consequências', '### Positivas', '### Negativas']
+ESTILO = {'supersedes': '==>', 'amends': '-->', 'depends on': '-->', 'relates to': '-.-'}  # seta de cada termo no diagrama do índice
 DATA = r'\d{4}-\d\d-\d\d'
 REF = r'`([^`\s:]+):(\d+)`'  # `caminho:linha`
 feitos, erros, cache = Counter(), [], {}
@@ -132,17 +134,26 @@ for num, (status, rels) in meta.items():
 
 # índice: linha do tempo e diagrama saem dos metadados acima; o resto é evidência como nas ADRs
 readme = open(PASTA + '/README.md', encoding='utf-8').read() if os.path.exists(PASTA + '/README.md') else ''
-confere('índice: linha do tempo', re.findall(r'^\| ADR-(\d{3}) \| (\S+) \| \[(.+)\]\((\S+)\) \| (\w+) \|$', readme, re.M) == indice, 'README.md: as linhas da tabela não são, em ordem, número, data, título, link e status das ADRs')
+tabela = [f'| ADR-{n} | {d} | [{t}]({a}) | {s} |' for n, d, t, a, s in indice]
+confere('índice: linha do tempo', [l for l in readme.split('\n') if l.startswith('| ADR-')] == tabela, 'README.md: as linhas "| ADR-" não são, em ordem, número, data, título com link e status das ADRs')
 mermaid = ''.join(re.findall(r'```mermaid\n(.*?)```', readme, re.S))
-confere('índice: nós do diagrama', sorted(re.findall(r'^\s*A(\d{3})\[', mermaid, re.M)) == sorted(meta), 'README.md: os nós do diagrama não são as ADRs da pasta')
+# depois do cabeçalho, toda linha do diagrama é um nó A001["ADR-001 título"] ou uma seta A001 -->|termo| A002 no estilo da legenda
+nos, setas = [], []
+for l in mermaid.strip().split('\n')[1:]:
+    no, seta = re.fullmatch(r'\s*A(\d{3})\["(.*)"\]', l), re.fullmatch(r'\s*A(\d{3}) (\S+)\|([^|]+)\| A(\d{3})', l)
+    confere('índice: linhas do diagrama', no or (seta and ESTILO.get(seta[3]) == seta[2]), f'README.md: linha do diagrama que não é nó nem seta no estilo da legenda: {l.strip()}')
+    if no:
+        nos.append(no.groups())
+    elif seta:
+        a, _, t, b = seta.groups()
+        setas.append((min(a, b), t, max(a, b)) if t == 'relates to' else (a, t, b))
+confere('índice: nós do diagrama', nos == [(n, f'ADR-{n} {t}') for n, _, t, _, _ in indice], 'README.md: os nós do diagrama não são, em ordem, as ADRs da pasta com o título de cada uma')
 # um par por relação, no sentido do termo direto: (origem, termo, destino); relates to não tem sentido
 pares = {(o, INVERSA[t], n) if t.endswith(' by') else (min(n, o), t, max(n, o)) if t == 'relates to' else (n, t, o)
          for n, (_, rels) in meta.items() for t, o in rels}
-setas = {(min(a, b), t, max(a, b)) if t == 'relates to' else (a, t, b)
-         for a, t, b in re.findall(r'^\s*A(\d{3}) \S+\|([^|]+)\| A(\d{3})$', mermaid, re.M)}
-for a, t, b in sorted(pares ^ setas):
+for a, t, b in sorted(pares ^ set(setas)):
     confere('índice: setas do diagrama', False, f'README.md: ADR-{a} {t} ADR-{b} ' + ('falta no diagrama' if (a, t, b) in pares else 'não está nos metadados'))
-confere('índice: setas do diagrama', len(setas) == mermaid.count('|') // 2, 'README.md: há seta no diagrama fora da forma "A001 -->|termo| A002"')
+confere('índice: setas do diagrama', len(setas) == len(set(setas)), 'README.md: seta repetida no diagrama')
 for alvo in re.findall(r'\]\(([^)]*)\)', readme):
     confere('índice: links', os.path.isfile(f'{PASTA}/{alvo}'), f'README.md: link não resolve na pasta: {alvo}')
 confere('índice: sem URL do desafio', 'github.com' not in readme, 'README.md: traz URL do GitHub')

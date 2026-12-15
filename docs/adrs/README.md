@@ -6,8 +6,8 @@ Esta pasta guarda as 12 ADRs reconstruídas a partir do código, do histórico d
 
 - **Metadados**, logo abaixo do título: `Status`, `Data` (a da decisão), `Âncora da data` e as relações com outras ADRs, com link.
 - **Status:** os do curso (Proposed, Accepted, Rejected, Deprecated, Superseded). Aqui só aparecem dois: Accepted, para a decisão que continua valendo, e Superseded, para a que foi substituída por outra ADR (só a ADR-002).
-- **Âncora da data:** o commit ou o rastro que sustenta a data. Quando a discussão veio antes do código, a âncora é o rastro, e o commit aparece ao lado.
-- **`Needs Input`:** o motivo, a alternativa ou o fato que nenhuma fonte responde. A marcação diz o que falta saber e quem poderia responder. Não há palpite no lugar.
+- **Âncora da data:** o commit ou o rastro que sustenta a data. Quando a discussão veio antes do código, a âncora é o rastro; se há commit do mesmo dia, ele aparece ao lado (ADR-003, ADR-004, ADR-008 e ADR-012).
+- **`Needs Input`:** o motivo, a alternativa ou o fato que nenhuma fonte responde. A marcação diz o que falta saber e, quando dá para apontar, quem poderia responder. Não há palpite no lugar.
 - **Evidências**, a última seção: os commits (hash, data e assunto), os arquivos e os rastros em que a ADR se apoia. No texto, `caminho:linha` aponta para o arquivo no HEAD, e o trecho entre aspas é cópia literal dessa linha.
 - **Divergência:** só a ADR-011 tem fontes que discordam sobre o motivo; ela registra as duas versões e diz qual adotou.
 
@@ -77,7 +77,7 @@ flowchart TD
 
 ## Candidatos avaliados que não viraram ADR
 
-O mapeamento do histórico levantou 34 candidatos; 12 viraram ADR e 22 ficaram de fora. A régua foi a regra dos 3 Es, lida assim (a leitura é a do mapeamento, tirada do enunciado):
+O mapeamento do histórico levantou 34 candidatos; 12 viraram ADR e 22 ficaram de fora. A régua foi a regra dos 3 Es. O enunciado só nomeia os três termos, e o material do curso não está no repositório; a leitura abaixo é do autor, a mesma usada no mapeamento:
 
 - **Estrutural:** muda a forma do sistema (contêineres, dados, integrações, fronteiras) e custa caro desfazer.
 - **Evidente:** as fontes registram que houve uma escolha: um commit que a implementa e, de preferência, um rastro com a discussão.
@@ -88,28 +88,32 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 1. **Faltar o porquê não tira ninguém; faltar o registro de que houve escolha, tira.** A ADR-007 não tem o motivo nas fontes e é ADR, porque a mudança de hospedagem está provada; o porquê fica como `Needs Input`. Já o banco e a VPS de 2019 (D2 e D3) aparecem nas fontes como coisa já pronta, sem escolha registrada.
 2. **O que é parte de uma decisão registrada não vira outra ADR.** Opções recusadas, detalhes de implementação e correções ficam dentro da ADR da decisão a que pertencem (D11, D13, D14, D20, D22).
 
+Pela regra 1, ter só commits, sem discussão em rastro, não faz ninguém falhar em evidente: o commit registra que a mudança foi feita. Quem falha em evidente é o que as fontes mostram como coisa já pronta, padrão do framework ou plano que não saiu do papel (D2 a D5).
+
+Na tabela, **não** marca o E em que o candidato falha, com o motivo no item correspondente. As células com sim também são leitura do autor: dizem que o candidato não foi tirado por aquele E.
+
 | # | Candidato | Estrutural | Evidente | Estável |
 |---|---|---|---|---|
-| D1 | Lembrete síncrono por comando no cron | sim | sim | **não** |
+| D1 | Lembrete síncrono por comando no cron | **não** | sim | **não** |
 | D2 | Hospedagem numa VPS única | sim | **não** | sim |
 | D3 | PostgreSQL como banco | sim | **não** | sim |
 | D4 | Anexos em disco local e sessão em arquivo | sim | **não** | sim |
 | D5 | App com API GraphQL e microsserviço de agenda | sim | **não** | **não** |
-| D6 | Sentry para erros | **não** | **não** | sim |
+| D6 | Sentry para erros | **não** | sim | sim |
 | D7 | Upgrades do framework e do PHP | **não** | sim | sim |
 | D8 | Atualizações de dependências | **não** | sim | sim |
 | D9 | Formatador de código | **não** | sim | sim |
 | D10 | Busca com Scout e Meilisearch | sim | sim | **não** |
 | D11 | Correção do fuso dos lembretes | **não** | sim | sim |
-| D12 | Timeout, tentativas e backoff dos jobs | **não** | sim | sim |
-| D13 | Remoção do canal de e-mail | **não** | **não** | sim |
-| D14 | Tenant da API por header e depois pelo token | **não** | sim | **não** |
-| D15 | Scheduler em contêiner próprio e health check | **não** | **não** | sim |
-| D16 | Evento de mudança de status com listeners | **não** | **não** | sim |
-| D17 | Extração do serviço de disponibilidade | **não** | **não** | sim |
+| D12 | Timeout, tentativas e backoff dos jobs | **não** | sim | **não** |
+| D13 | Remoção do canal de e-mail | **não** | sim | sim |
+| D14 | Tenant da API por header e depois pelo token | **não** | sim | sim |
+| D15 | Scheduler em contêiner próprio e health check | **não** | sim | sim |
+| D16 | Evento de mudança de status com listeners | **não** | sim | sim |
+| D17 | Extração do serviço de disponibilidade | **não** | sim | sim |
 | D18 | Funcionalidades de produto | **não** | sim | sim |
-| D19 | Ajustes do ambiente de desenvolvimento | **não** | sim | sim |
-| D20 | Opções recusadas na reunião de tenancy | **não** | sim | **não** |
+| D19 | Ajustes do ambiente de desenvolvimento | **não** | sim | **não** |
+| D20 | Opções recusadas na reunião de tenancy | sim | sim | **não** |
 | D21 | Regras de processo | **não** | sim | sim |
 | D22 | Tempo por schema no log da migração | **não** | sim | **não** |
 
@@ -117,7 +121,7 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 
 - **O que era:** o primeiro mecanismo de lembrete: um comando agendado que buscava as consultas das próximas 24 horas e enviava os e-mails na hora.
 - **Evidência:** `2187466` (2019-06-04, lembrete de consulta por email); `contexto/atas/2019-04-02-kickoff-tecnico.md:50` — "Lembretes: comando agendado no cron"; `contexto/slack/arquitetura.md:8` — "por enquanto síncrono mesmo, são 3 clínicas".
-- **3 Es:** falha em **estável**. A própria fonte o apresenta como provisório, e ele foi trocado pela fila em 2020-02-12, oito meses depois. Nenhuma fonte registra alternativa discutida em 2019. A história está no contexto da [ADR-003](ADR-003-fila-redis-com-worker-dedicado-para-lembretes.md).
+- **3 Es:** falha em **estável** e em **estrutural**. A própria fonte o apresenta como provisório, e ele foi trocado pela fila em 2020-02-12, oito meses depois. E é um comando dentro do monólito, sem contêiner, banco ou integração a mais; quem mudou a forma do sistema foi a fila com worker da [ADR-003](ADR-003-fila-redis-com-worker-dedicado-para-lembretes.md), que conta esta história no contexto. Nenhuma fonte registra alternativa discutida em 2019.
 
 ### D2 · Hospedagem numa VPS única (2019)
 
@@ -135,7 +139,7 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 
 - **O que era:** os arquivos enviados pela recepção ficavam no disco do servidor, e a sessão do painel era a padrão do framework.
 - **Evidência:** `33e9bfb` (2019-06-07, upload de anexos no agendamento); `docs/ARQUITETURA.md:55` — "ficam no disco local do servidor"; `docs/ARQUITETURA.md:59` — "A sessão é a padrão do Laravel, em arquivo".
-- **3 Es:** falha em **evidente**. A sessão em arquivo é o padrão do framework, e o disco de anexos nasceu no commit da funcionalidade; nenhum rastro registra escolha ou alternativa. As decisões registradas são as que desfizeram os dois, com motivo nas fontes: [ADR-008](ADR-008-anexos-no-s3-com-url-pre-assinada.md) e [ADR-009](ADR-009-sessoes-no-redis.md), que contam o estado anterior no contexto.
+- **3 Es:** falha em **evidente**, pelo mesmo critério do D2 e do D3: nada foi escolhido. A sessão em arquivo é o padrão do framework, e `33e9bfb` só acrescenta ao `config/filesystems.php` um disco `anexos` com o driver `local`, o mesmo dos discos que já vinham no arquivo. As decisões registradas são as que desfizeram os dois, com motivo nas fontes: [ADR-008](ADR-008-anexos-no-s3-com-url-pre-assinada.md) e [ADR-009](ADR-009-sessoes-no-redis.md), que contam o estado anterior no contexto.
 
 ### D5 · App em React Native com API GraphQL e microsserviço de agenda
 
@@ -146,8 +150,8 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 ### D6 · Sentry para erros
 
 - **O que era:** a integração que envia as exceções da aplicação para o Sentry.
-- **Evidência:** `2bc64ae` (2019-09-10, sentry); `config/sentry.php`; `docs/postmortems/2022-04-12-deploy-travado.md:31` — "Sentry para erros."
-- **3 Es:** falha em **evidente** e em **estrutural**. As fontes só têm o commit, com o assunto de uma palavra, e a menção no postmortem: nenhum motivo, nenhuma alternativa. E o commit não muda dados, contêineres nem fronteiras: são quatro arquivos, com quatro linhas em `app/Exceptions/Handler.php`. A diferença para a [ADR-004](ADR-004-sms-via-twilio-com-interface-de-canal-de-lembrete.md), que também é integração externa, é que lá há discussão registrada e a integração está no fluxo principal do produto.
+- **Evidência:** `2bc64ae` (2019-09-10, sentry); `config/sentry.php`; `docs/postmortems/2022-04-12-deploy-travado.md:31` — "Sentry para erros."; menções de uso em `contexto/slack/arquitetura.md:140`, `contexto/slack/arquitetura.md:147`, `docs/postmortems/2022-04-12-deploy-travado.md:41`, `docs/postmortems/2022-04-12-deploy-travado.md:49`, `docs/postmortems/2022-04-12-deploy-travado.md:65` e `docs/postmortems/2022-04-12-deploy-travado.md:84`.
+- **3 Es:** falha em **estrutural**. É uma integração externa, e por isso é o descartado mais perto da linha. Fica fora porque não custa caro desfazer: nenhum dado nem fluxo do produto passa por ela, e o commit são quatro arquivos, com quatro linhas em `app/Exceptions/Handler.php`. As fontes têm o commit e menções de uso; nenhuma dá motivo nem alternativa, o que não é o que tira o item (regra 1). A [ADR-004](ADR-004-sms-via-twilio-com-interface-de-canal-de-lembrete.md), que também é integração externa, está no fluxo principal do produto, o lembrete.
 
 ### D7 · Upgrades do framework e do PHP e `composer.lock` versionado
 
@@ -171,7 +175,7 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 
 - **O que era:** um buscador em contêiner próprio para a busca de pacientes por nome, testado em 2023 e retirado.
 - **Evidência:** `a08461f` (2023-05-16, feat: busca de pacientes com scout (poc)); `0494bd3` (2023-05-16, chore: meilisearch no compose); `8629f57` (2023-05-18, feat: indexa pacientes no meilisearch); os três reverts `a9de541`, `307e564` e `c99efbb`, de 2023-06-06; `contexto/slack/geral.md:71` — "ok, mas é teste. duas semanas e a gente decide"; `contexto/slack/geral.md:76` — "resultado do teste da busca: não compensou"; `contexto/slack/geral.md:77` — "é mais um serviço pra manter".
-- **3 Es:** falha em **estável**. Seria estrutural (um serviço a mais) e é evidente (há discussão, motivo e reverts), mas foi anunciado como teste com prazo e desfeito três semanas depois; o HEAD não guarda nada dele. Uma ADR com status Rejected foi considerada e recusada: o que as fontes registram é o resultado de um experimento, e o enunciado veta ADR, em qualquer status, para o que não é matéria de ADR. Este índice é o lugar onde o teste fica registrado.
+- **3 Es:** falha em **estável**. Seria estrutural (um buscador com índice próprio, mais um serviço para manter) e é evidente (há discussão, motivo e reverts), mas foi anunciado como teste com prazo e desfeito três semanas depois; o HEAD não guarda nada dele. Uma ADR com status Rejected foi considerada e recusada: o que as fontes registram é o resultado de um experimento, e o enunciado veta ADR, em qualquer status, para o que não é matéria de ADR. Este índice é o lugar onde o teste fica registrado.
 
 ### D11 · Correção do fuso dos lembretes
 
@@ -183,37 +187,37 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 
 - **O que era:** novos valores para os parâmetros do job de lembrete e do worker, depois de uma instabilidade do provedor de SMS.
 - **Evidência:** `83763e2` (2024-03-12, chore: ajusta timeout, tries e backoff dos jobs); `contexto/slack/arquitetura.md:164` — "vou ajustar no `EnviarLembreteAgendamento`".
-- **3 Es:** falha em **estrutural**. Está bem registrado, mas é ajuste de valores: o commit mexe em seis linhas de um job e uma do compose, e se desfaz do mesmo jeito. A fila e o worker continuam os da [ADR-003](ADR-003-fila-redis-com-worker-dedicado-para-lembretes.md), que cita o episódio como fato posterior.
+- **3 Es:** falha em **estrutural** e em **estável**. Está bem registrado, mas é ajuste de valores, o que a própria definição de estável exclui: o commit mexe em seis linhas de um job e uma do compose, e se desfaz do mesmo jeito. A fila e o worker continuam os da [ADR-003](ADR-003-fila-redis-com-worker-dedicado-para-lembretes.md), que cita o episódio como fato posterior.
 
 ### D13 · Remoção do canal de e-mail dos lembretes
 
 - **O que era:** o arquivo do canal de e-mail foi apagado em 2023.
 - **Evidência:** `5b4aca3` (2023-12-05, chore: remove canal de e-mail dos lembretes); `16d93d2` (2023-09-12, feat: whatsapp como canal principal com fallback para sms).
-- **3 Es:** falha em **estrutural** e em **evidente**. É limpeza de código que já não era usado: desde `16d93d2` a fábrica de canais (`app/Lembretes/FabricaDeCanais.php`) só monta WhatsApp e SMS, e `5b4aca3` apaga um arquivo de 31 linhas. Nenhum rastro comenta a remoção. Fica como consequência na [ADR-004](ADR-004-sms-via-twilio-com-interface-de-canal-de-lembrete.md) e na [ADR-012](ADR-012-whatsapp-como-canal-principal-com-fallback-para-sms.md), com `Needs Input`.
+- **3 Es:** falha em **estrutural**. É limpeza de código que já não era usado: desde `16d93d2` a fábrica de canais (`app/Lembretes/FabricaDeCanais.php`) só monta WhatsApp e SMS, e `5b4aca3` apaga um arquivo de 31 linhas. Nenhum rastro comenta a remoção. Fica como consequência na [ADR-004](ADR-004-sms-via-twilio-com-interface-de-canal-de-lembrete.md) e na [ADR-012](ADR-012-whatsapp-como-canal-principal-com-fallback-para-sms.md), com `Needs Input` (regra 2).
 
 ### D14 · Tenant da API pelo header `X-Clinica`, depois pelo dono do token
 
 - **O que era:** como a API descobre de qual clínica é a requisição: primeiro por um header com o slug da clínica, depois pelo paciente dono do token.
 - **Evidência:** `e75f608` (2021-03-04, feat(api): login do paciente por token); `827b1b7` (2022-06-28, refactor: remove schema por clínica); `9356b12` (2022-07-12, fix(api): tenant identificado pelo dono do token); `contexto/slack/arquitetura.md:95`.
-- **3 Es:** falha em **estrutural** e em **estável**, tomado como decisão à parte. É o mecanismo de duas decisões já registradas: o header saiu da conversa da [ADR-006](ADR-006-autenticacao-da-api-com-sanctum.md), e a troca pelo dono do token é efeito da [ADR-011](ADR-011-schema-unico-com-tenant-id-e-escopo-global.md), entregue num commit de correção. As duas ADRs contam essa história; uma terceira repetiria as duas.
+- **3 Es:** falha em **estrutural**, tomado como decisão à parte. É o mecanismo de duas decisões já registradas (regra 2): o header saiu da conversa da [ADR-006](ADR-006-autenticacao-da-api-com-sanctum.md), e a troca pelo dono do token é efeito da [ADR-011](ADR-011-schema-unico-com-tenant-id-e-escopo-global.md), entregue num commit de correção. As duas ADRs contam essa história; uma terceira repetiria as duas.
 
 ### D15 · Scheduler em contêiner próprio e rota de health check
 
 - **O que era:** um serviço de agendador separado no compose e uma rota para verificação de saúde.
-- **Evidência:** `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio); `3f8c39d` (2021-06-22, feat: rota de health check).
-- **3 Es:** falha em **evidente** e em **estrutural**. Só existem os commits: nenhum rastro registra motivo, alternativa ou discussão. O primeiro acrescenta onze linhas ao `docker-compose.yml`, que é o ambiente de desenvolvimento; o segundo, uma rota em `routes/web.php`. Os dois entram no retrato do sistema de hoje, não na lista de decisões.
+- **Evidência:** `d93c79b` (2021-06-15, feat(infra): scheduler em contêiner próprio); `3f8c39d` (2021-06-22, feat: rota de health check); no HEAD, `docker-compose.yml:45` e `docker-compose.yml:46` — "command: php artisan schedule:work".
+- **3 Es:** falha em **estrutural**. `d93c79b` acrescenta um serviço que sobe a mesma imagem da aplicação com outro comando, o agendador do framework: não entra tecnologia, banco nem integração nova. É a diferença para a [ADR-003](ADR-003-fila-redis-com-worker-dedicado-para-lembretes.md), que trouxe o Redis junto com o worker, e para o D10, que trouxe um buscador. `3f8c39d` é uma rota em `routes/web.php`. Nenhum rastro comenta os dois commits; a [ADR-007](ADR-007-migracao-da-vps-para-a-aws.md) deixa como `Needs Input` se eles têm ligação com a migração.
 
 ### D16 · Evento de mudança de status com listeners
 
 - **O que era:** o agendamento passou a disparar um evento quando muda de status, e listeners reagem a ele (registro em log, aviso da lista de espera).
 - **Evidência:** `8aad4ed` (2022-10-04, feat: evento de mudança de status do agendamento); `9c5c3ab` (2022-10-06, feat: listener registra mudanças de status no log); `3f24942` (2023-11-14, feat: avisa a lista de espera quando um agendamento é cancelado).
-- **3 Es:** falha em **estrutural** e em **evidente**. É desenho interno de uma funcionalidade, dentro do monólito: não cria contêiner, dado compartilhado nem fronteira. Nenhum rastro o discute.
+- **3 Es:** falha em **estrutural**. É desenho interno de uma funcionalidade, dentro do monólito: não cria contêiner, dado compartilhado nem fronteira. Nenhum rastro o discute.
 
 ### D17 · Extração do serviço de disponibilidade
 
 - **O que era:** o cálculo dos horários livres saiu dos controllers para uma classe própria, usada pelo painel e pela API.
 - **Evidência:** `e3b2252` (2025-01-21, refactor: extrai disponibilidade da agenda para um serviço); `a09664a` (2025-01-23, test: serviço de disponibilidade); `8cd4f7d` (2025-02-18, refactor(api): horários livres usam o serviço de disponibilidade).
-- **3 Es:** falha em **estrutural** e em **evidente**. É refatoração interna, como os próprios commits se chamam: o código mudou de lugar dentro do mesmo contêiner. Nenhum rastro registra discussão. Mesmo critério do D16.
+- **3 Es:** falha em **estrutural**. É refatoração interna, como os próprios commits se chamam: o código mudou de lugar dentro do mesmo contêiner. Nenhum rastro registra discussão. Mesmo critério do D16.
 
 ### D18 · Funcionalidades de produto
 
@@ -225,13 +229,13 @@ Para virar ADR o candidato precisa passar nos três. Duas regras de coerência s
 
 - **O que era:** mudanças no compose e no Docker de desenvolvimento: versões do Postgres e do Redis, saída do mailhog, entrypoint que espera o banco, S3Mock no lugar do MinIO, banco de testes e imagens com tag fixa.
 - **Evidência:** `ea99585` (2022-01-18, chore(infra): postgres 13 no compose); `3962b4f` (2023-04-11, chore(infra): redis 7 e postgres 15); `c83bd4a` (2024-05-14, chore(infra): postgres 16); `9ca4b39` (2024-06-11, chore: remove mailhog do compose); `eff7ee9` (2025-03-11, chore(infra): entrypoint aguarda o postgres e roda migrations); `23ac85a` (2025-07-08, chore(infra): bucket criado na subida do s3 local); `5bedfc9` (2025-10-14, chore: testes usam o banco horalis_test); `989d7cc` (2025-11-18, chore: imagens do compose com tag fixa).
-- **3 Es:** falha em **estrutural**. É configuração do ambiente de desenvolvimento, que se troca numa linha; nenhum deles muda os componentes de que a aplicação depende. A troca do MinIO pelo S3Mock, por exemplo, mantém o mesmo armazenamento S3 da [ADR-008](ADR-008-anexos-no-s3-com-url-pre-assinada.md).
+- **3 Es:** falha em **estrutural** e em **estável**. São ajustes, o que a definição de estável exclui, e nenhum acrescenta tecnologia, dado ou integração: trocam versão, imagem ou script de subida de serviços que já existiam, e `9ca4b39` tira o mailhog do compose e manda o e-mail local para o log. A troca do MinIO pelo S3Mock, por exemplo, mantém o mesmo armazenamento S3 da [ADR-008](ADR-008-anexos-no-s3-com-url-pre-assinada.md).
 
 ### D20 · Opções recusadas na reunião de tenancy
 
 - **O que era:** as três saídas que a reunião de 2022-05-20 avaliou e recusou: migrations em paralelo por schema, um banco por clínica e schema único com Row Level Security.
 - **Evidência:** `contexto/atas/2022-05-20-reuniao-tenancy.md:23` — "Manter um schema por clínica, rodando as migrations em paralelo por schema"; `contexto/atas/2022-05-20-reuniao-tenancy.md:29` — "Um banco por clínica"; `contexto/atas/2022-05-20-reuniao-tenancy.md:35` — "Schema único com Row Level Security (RLS) do Postgres".
-- **3 Es:** falha em **estrutural** e em **estável**. Nenhuma das três chegou a valer nem tem commit que a implemente: são as opções consideradas de uma decisão só, a [ADR-011](ADR-011-schema-unico-com-tenant-id-e-escopo-global.md), onde estão com o motivo de cada recusa. Uma ADR para cada uma partiria uma decisão em quatro.
+- **3 Es:** falha em **estável**. Um banco por clínica ou RLS seriam estruturais, mas nenhuma das três opções chegou a valer nem tem commit que a implemente. São as opções consideradas de uma decisão só (regra 2), a [ADR-011](ADR-011-schema-unico-com-tenant-id-e-escopo-global.md), onde estão com o motivo de cada recusa. Uma ADR para cada uma partiria uma decisão em quatro.
 
 ### D21 · Regras de processo
 
