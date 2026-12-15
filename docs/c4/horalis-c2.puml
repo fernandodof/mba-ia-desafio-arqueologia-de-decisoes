@@ -45,8 +45,8 @@ Rel(scheduler, redis, "Grava a trava do comando agendado e a de cada lembrete e 
 Rel(worker, redis, "Retira os jobs das filas", "protocolo Redis (predis), porta 6379")
 Rel(worker, postgres, "Lê o agendamento, grava lembrete_enviado_em e os jobs que falharam", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
 
-Rel(worker, whatsapp, "Envia o lembrete (canal principal)", "HTTPS/JSON, token Bearer (cliente HTTP do Laravel, Guzzle)")
-Rel(worker, twilio, "Envia o lembrete quando o WhatsApp falha ou não se aplica", "HTTPS, formulário com Basic Auth (cliente HTTP do Laravel, Guzzle)")
+Rel(worker, whatsapp, "Envia o lembrete (canal principal)", "HTTPS/JSON, token Bearer (Guzzle)")
+Rel(worker, twilio, "Envia o lembrete quando o WhatsApp falha ou não se aplica", "HTTPS, formulário com Basic Auth (Guzzle)")
 Rel_U(whatsapp, paciente, "Entrega o lembrete", "mensagem de WhatsApp")
 Rel_U(twilio, paciente, "Entrega o lembrete", "SMS")
 
