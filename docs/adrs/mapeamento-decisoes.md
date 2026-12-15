@@ -227,6 +227,8 @@ Onde as fontes divergem sobre o motivo: só em 011 (ata de 2022 contra o #geral 
 
 ## 4. Dúvidas em aberto para o autor
 
+Respondidas em 2026-12-15: o autor aceitou a recomendação em cada uma das doze. Na dúvida 10, a leitura dos 3 Es foi mantida, sem registro de comparação com a aula. O registro está na etapa 11 do [diário de processo](diario-processo.md).
+
 1. **004 é uma decisão ou duas (SMS pelo Twilio; interface `CanalLembrete`)?** As duas saem da mesma conversa, no mesmo dia, e a interface é apresentada como o jeito de fazer o SMS (`contexto/slack/arquitetura.md:56`). Recomendo uma ADR só. Pelo critério de aceite, juntar duas decisões da lista do avaliador não reprova, só "conta como uma só na cobertura" (`docs/adrs/ENUNCIADO.md:119`); com 12 candidatos e mínimo de 8, há folga.
 2. **005 e 006 são uma decisão ou duas?** Fechadas na mesma mensagem (`contexto/slack/arquitetura.md:93`), mas cada uma tem a sua alternativa e o seu motivo (header contra URL; JWT contra Sanctum). Recomendo duas.
 3. **008 e 009 são uma decisão ou duas?** Mesma causa e "mesmo movimento" (`contexto/slack/arquitetura.md:122`), mas componentes, commits e datas de entrega diferentes. Recomendo duas, ligadas por relates to.
@@ -234,9 +236,9 @@ Onde as fontes divergem sobre o motivo: só em 011 (ata de 2022 contra o #geral 
 5. **Os estados iniciais de 2019 viram ADR com status Superseded (D1, D2, D4)?** Daria mais exemplos de decisão desfeita, mas nenhum tem alternativa ou motivo próprio nas fontes, e D1 foi dito provisório. Recomendo deixar fora e contar a história no contexto de 003, 007, 008 e 009. Se o autor quiser mais um caso de Superseded, o mais defensável é D1 (teria commit, ata e Slack) e, depois, D2.
 6. **A prova de conceito do Meilisearch (D10) vira ADR com status Rejected?** Tem discussão real e motivo de descarte, mas foi anunciada como teste de duas semanas. O critério de aceite veta ADR, "em nenhum status", para o que não é matéria de ADR (`docs/adrs/ENUNCIADO.md:127`), então uma ADR Rejected aqui é um risco. Recomendo descartar e explicar no índice.
 7. **Datas em que há mais de uma âncora possível:**
-   - 001: 2019-04-02 (ata) ou 2019-04-01 (`c5c258b` e `92b00f0`). Decidido pelo autor: 2019-04-01, ancorada em `92b00f0`; a ata segue como fonte do porquê.
+   - 001: 2019-04-02 (ata) ou 2019-04-01 (`c5c258b` e `92b00f0`). Definida pela sessão principal e aceita pelo autor em 2026-12-15: 2019-04-01, ancorada em `92b00f0`; a ata segue como fonte do porquê.
    - 007: 2021-06-07 (Slack) ou 2021-06-08 (`cad4e26`); 2021-05-11 (`69b2887`) só valeria se houvesse fonte ligando o commit à migração, e não há. A decisão em si é anterior a todas e não tem registro. A "sexta" da mensagem seria 2021-06-04, por dedução do calendário, sem commit nem rastro nesse dia. Recomendo 2021-06-07.
-   - 010: 2022-05-03 (e-mail da DPO), 2022-05-04 (aceite do Rafael) ou 2022-05-10 (`1be1d22`). Decidido pelo autor: 2022-05-03, que é a data do próprio arquivo do rastro.
+   - 010: 2022-05-03 (e-mail da DPO), 2022-05-04 (aceite do Rafael) ou 2022-05-10 (`1be1d22`). Definida pela sessão principal e aceita pelo autor em 2026-12-15: 2022-05-03, que é a data do próprio arquivo do rastro.
    - 011: 2022-05-20 (ata). Sem dúvida real; os commits são todos posteriores.
    - 012: 2023-09-12 (anúncio e `16d93d2`) ou 2023-09-05 (`174d1ba`). Recomendo 2023-09-12.
 8. **012 amends 004 ou supersedes 004?** A interface e o SMS continuam em uso; o que mudou foi o canal principal e a regra de um canal único. Recomendo amends. Se 004 for partida em duas (dúvida 1), a ADR do SMS como canal principal poderia ficar Superseded.
