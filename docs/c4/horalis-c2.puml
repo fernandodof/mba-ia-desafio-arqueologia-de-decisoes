@@ -41,14 +41,14 @@ Rel(app, s3, "Grava os anexos", "API S3 sobre HTTP, porta 9090 (AWS SDK via Flys
 Rel(equipe, s3, "Baixa o anexo, sem passar pelo app", "HTTP GET com URL pré-assinada de 10 minutos, porta 9090")
 
 Rel(scheduler, postgres, "Lê as clínicas e os agendamentos das próximas 24 horas", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
-Rel(scheduler, redis, "Grava a trava de cada lembrete e põe o job na fila notificacoes", "protocolo Redis (predis), porta 6379")
+Rel(scheduler, redis, "Grava a trava do comando agendado e a de cada lembrete e põe o job na fila notificacoes", "protocolo Redis (predis), porta 6379")
 Rel(worker, redis, "Retira os jobs das filas", "protocolo Redis (predis), porta 6379")
 Rel(worker, postgres, "Lê o agendamento, grava lembrete_enviado_em e os jobs que falharam", "SQL, protocolo PostgreSQL (pdo_pgsql), porta 5432")
 
 Rel(worker, whatsapp, "Envia o lembrete (canal principal)", "HTTPS/JSON, token Bearer (cliente HTTP do Laravel, Guzzle)")
 Rel(worker, twilio, "Envia o lembrete quando o WhatsApp falha ou não se aplica", "HTTPS, formulário com Basic Auth (cliente HTTP do Laravel, Guzzle)")
-Rel(whatsapp, paciente, "Entrega o lembrete", "mensagem de WhatsApp")
-Rel(twilio, paciente, "Entrega o lembrete", "SMS")
+Rel_U(whatsapp, paciente, "Entrega o lembrete", "mensagem de WhatsApp")
+Rel_U(twilio, paciente, "Entrega o lembrete", "SMS")
 
 Rel(app, sentry, "Exceções não tratadas", "HTTPS (SDK sentry-laravel)")
 Rel(worker, sentry, "Exceções não tratadas", "HTTPS (SDK sentry-laravel)")

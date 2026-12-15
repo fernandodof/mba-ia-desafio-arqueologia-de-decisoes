@@ -7,8 +7,8 @@ E o HLD (docs/HLD.md, ou o segundo argumento): as dez seções em ordem, caminho
 do HEAD, `arquivo:linha`, links, ADRs vigentes linkadas, serviços do compose e termos do que deixou
 de existir (lista fixa em EXTINTOS; o que não está nela, o script não pega).
 E os diagramas C4 (docs/c4, ou o terceiro argumento): um .puml por nível com a biblioteca C4 do nível,
-serviços do compose como containers do C2, tecnologia em toda relação do C2, pontas das relações
-declaradas, termos extintos, caminhos na árvore do HEAD e nomes iguais entre os três níveis. Não
+só os três arquivos na pasta, containers do C2 iguais aos serviços do compose, versões das imagens,
+tecnologia em toda relação do C2, pontas das relações declaradas, termos extintos, caminhos na árvore do HEAD e nomes iguais entre os três níveis. Não
 compila os diagramas (não exige Java); isso é o comando do avaliador, à parte:
 java -jar plantuml.jar -checkonly "docs/c4/*.puml" (tem de terminar com código 0).
 
@@ -231,16 +231,23 @@ def elementos(txt, macro):
 
 
 pumls, c4 = glob.glob(C4 + '/*.puml'), {}
-confere('c4: um arquivo por nível', len(pumls) == 3, f'{C4}: {len(pumls)} arquivos .puml (esperado 3)')
+confere('c4: um arquivo por nível', len(pumls) == 3 == len(os.listdir(C4)), f'{C4}: {len(pumls)} arquivos .puml e {len(os.listdir(C4))} arquivos ao todo (esperado 3 e 3)')
+# versões das imagens do compose e do Dockerfile (nginx:1.27.5-alpine dá 1.27.5); a tecnologia de um container pode abreviar (8.2 de 8.2.34)
+versoes = set(re.findall(r':(\d[\d.]*\d)', ' '.join(imagens + re.findall(r'^FROM (\S+)', open('docker/Dockerfile', encoding='utf-8').read(), re.M))))
 for n, lib in (('1', 'C4_Context'), ('2', 'C4_Container'), ('3', 'C4_Component')):
     arqs = [a for a in pumls if re.search(r'c%s\.puml$' % n, a)]
     confere('c4: um arquivo por nível', len(arqs) == 1, f'{C4}: {len(arqs)} arquivos com c{n} no nome')
     c4[n] = txt = open(arqs[0], encoding='utf-8').read() if arqs else ''
     confere('c4: biblioteca do nível', re.search(r'^!include\w*\s+\S*\b%s\b' % lib, txt, re.M), f'C{n}: falta o !include de {lib}')
     todos = elementos(txt, r'\w+')
-    # shortcut: só relações com argumentos posicionais (origem, destino, "rótulo", "tecnologia"); $techn= nomeado não é lido
+    # shortcut: o número não é amarrado ao produto (um "PostgreSQL 7.2.16" passaria, por ser a versão do redis)
+    for tec in re.findall(r'^\s*Container\w*\(\w+,\s*"[^"]*",\s*"([^"]*)"', txt, re.M):
+        for v in re.findall(r'\d+(?:\.\d+)+', tec):
+            confere('c4: versões das imagens', any((a + '.').startswith(v + '.') for a in versoes), f'C{n}: versão {v} em "{tec}" não é a de nenhuma imagem do compose ou do Dockerfile')
     for args in re.findall(r'^\s*(?:Bi)?Rel(?:_\w+)?\((.*)\)\s*$', txt, re.M):
-        pontas, textos = re.findall(r'\w+', args.split('"')[0])[:2], re.findall(r'"([^"]*)"', args)
+        # tecnologia: o segundo texto posicional ou um $techn="..."; os outros argumentos nomeados não contam
+        pontas, textos = re.findall(r'\w+', args.split('"')[0])[:2], re.findall(r'"([^"]*)"', re.sub(r'\$\w+="[^"]*"', '', args))
+        textos = textos[:1] + (textos[1:2] or re.findall(r'\$techn="([^"]*)"', args))
         confere('c4: pontas das relações', len(pontas) == 2 and all(a in todos for a in pontas), f'C{n}: relação com ponta não declarada: {args[:60]}')
         if n == '2':
             confere('c4: tecnologia nas relações do C2', len(textos) >= 2 and textos[1].strip(), f'C2: relação sem tecnologia: {args[:60]}')
@@ -251,8 +258,10 @@ for n, lib in (('1', 'C4_Context'), ('2', 'C4_Container'), ('3', 'C4_Component')
         confere('c4: caminhos no HEAD', git('ls-tree', 'HEAD', '--', c.rstrip('/')).stdout.strip(), f'C{n}: {c} não é caminho da árvore do HEAD')
     confere('c4: sem URL do desafio', 'github.com' not in txt, f'C{n}: traz URL do GitHub')
 containers = elementos(c4['2'], r'Container(?:Db|Queue)?')
-for sv in servicos:
-    confere('c4: serviços do compose no C2', containers.get(sv) == sv, f'C2: serviço {sv} do compose não é container com esse nome')
+for sv in sorted(set(servicos) | set(containers)):
+    confere('c4: serviços do compose no C2', sv in servicos and containers.get(sv) == sv, f'C2: {sv} não é, ao mesmo tempo, serviço do compose e container com esse nome')
+for v in sorted(set(re.findall(r':(\d[\d.]*\d)', ' '.join(imagens)))):
+    confere('c4: versões das imagens', re.search(r'(?<![\d.])%s(?![\d.])' % re.escape(v), c4['2']), f'C2: falta a versão {v} de uma imagem do compose')
 # pessoas e sistemas externos: os do C2 e do C3 existem no C1 com o mesmo nome, e todos os do C1 aparecem no C2
 fora_c1 = set(elementos(c4['1'], r'Person|System_Ext').values())
 for n in '23':

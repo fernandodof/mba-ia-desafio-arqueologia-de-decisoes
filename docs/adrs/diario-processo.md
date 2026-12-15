@@ -103,6 +103,12 @@ Ferramentas de apoio e situação em 2026-12-14:
    - conferência: `docs/adrs/verifica-adrs.py` ganhou as conferências do C4, que não exigem Java (um arquivo por nível com a biblioteca do nível; cada serviço do compose como container do C2 com o mesmo nome; tecnologia em toda relação do C2; pontas de toda relação declaradas; termos extintos; caminhos na árvore do HEAD; pessoas, sistemas externos e containers com o mesmo nome entre os níveis; nenhuma URL do GitHub). Resultado: sem falha, código 0;
    - prova de que as conferências novas discriminam: 24 erros plantados, um por vez, numa cópia dos três arquivos fora do repositório (relação sem tecnologia de dois jeitos, serviço removido, renomeado e marcado como externo, biblioteca errada e ausente, quatro termos extintos, caminho inventado, caminho que só existe no histórico, caixa trocada, sistema externo e pessoa renomeados no C2, sistema externo do C1 ausente no C2 e renomeado no C3, container e fronteira do C3 que não existem no C2, ponta de relação não declarada, URL do GitHub, arquivo faltando e arquivo a mais); todos foram acusados, e a cópia sem erro termina com código 0;
    - nenhuma inconsistência entre o HLD e o código apareceu nesta leitura. O erro pego nesta etapa está na seção de erros (item 38).
+   - um detalhe de ambiente: no shell do subagente (não é shell de login) o `java` não estava no PATH, e a primeira chamada do `-checkonly` falhou por isso, antes de ler qualquer diagrama. As chamadas passaram a pôr `/opt/homebrew/opt/openjdk/bin` no PATH;
+   - um segundo subagente, independente, revisou o commit `f6a9224`. Segundo o relatório da revisão, ele compilou os três com o comando do avaliador (código 0), renderizou e olhou as três imagens, leu no código quem chama em cada uma das 33 relações do C3, testou variações de layout e plantou os próprios erros contra o script. Não apontou correção obrigatória; avaliou a posição do `s3` (fora da fronteira da Horalis, dentro da fronteira do armazenamento S3) e recomendou manter. Apontou uma chamada que faltava no C3, um rótulo incompleto, dois caminhos que faltavam em descrições, uma melhora de layout no C2 e quatro furos nas conferências novas do script;
+   - o subagente do C4 conferiu cada apontamento antes de aplicar (`grep` de quem chama `tenant()` nos controllers, de quem usa `app/Rules/Cpf.php`, a linha do `withoutOverlapping` e o código da trava no pacote, lido no contêiner `app`); todos se confirmaram, e as correções estão em um commit novo, o mesmo que traz esta versão do diário. O relatório citava `app/Http/Controllers/Controller.php` nas linhas 19 a 22; o método está nas linhas 15 a 18, e o resto do apontamento confere;
+   - nos diagramas: no C2, as duas setas de entrega do lembrete ao paciente passaram a subir (`Rel_U`), e com isso o paciente e o app ficam no alto e a seta do app até o `nginx` deixa de contornar a fronteira inteira; a imagem ficou mais larga (cerca de 3010 pixels) e mais simples de ler. No C2 e no C3, a relação do agendador com o `redis` passou a citar também a trava do comando agendado. No C3 entrou a relação do painel com a tenancy (34 relações), a da API passou a dizer que também lê a clínica do contexto, e as descrições ganharam `app/Rules/Cpf.php` (painel) e `app/Providers/AppServiceProvider.php` (cadeia de canais). O layout do C3 não mudou;
+   - no script: os containers do C2 têm de ser exatamente os serviços do compose, nos dois sentidos; as versões das imagens do compose têm de aparecer no C2, e todo número de versão na tecnologia de um container do C2 ou do C3 tem de ser a versão (ou o começo da versão) de uma imagem do compose ou do `docker/Dockerfile`; a tecnologia de uma relação é o segundo texto posicional ou um `$techn` nomeado, e os outros argumentos nomeados não contam; a pasta dos diagramas só pode ter os três arquivos;
+   - os casos da revisão foram plantados numa cópia fora do repositório, junto com os 24 de antes: container inventado, versão errada no C2 e no C3, versão do PHP errada, versão ausente, relação só com `$tags`, com dois argumentos nomeados e com `$techn` vazio, e uma imagem na pasta (33 casos ao todo, todos acusados). Três deles (container inventado, relação só com `$tags` e versão errada) foram rodados também contra o script do commit `f6a9224`, que terminava com código 0. Uma relação com `$techn` preenchido continua passando, e no repositório o script termina com código 0. O `-checkonly` do avaliador foi rodado de novo (código 0), e os três foram renderizados e olhados outra vez. Os erros pegos pela revisão estão na seção de erros (itens 39 a 41).
 
 Próximas etapas: a registrar quando acontecerem.
 
@@ -167,6 +173,12 @@ Para mandar fazer as três conferências que a resposta listou (o render dos dia
 
 ```
 sim, faça os três
+```
+
+Para fazer o merge do PR da issue nº 6 (o HLD) e implementar a issue nº 7 (o C4). É o mesmo texto de antes, repetido:
+
+```
+faça o merge do PR e faça o próximo issue
 ```
 
 ## Erros da IA que foram pegos
@@ -404,3 +416,21 @@ sim, faça os três
 - **O que aconteceu:** a explicação de desenvolvimento e produção do C2 foi escrita num bloco `legend` do PlantUML, depois do `SHOW_LEGEND()` da biblioteca C4. O `-checkonly` terminou com código 0, mas na imagem não saíram nem a explicação nem a legenda da biblioteca.
 - **Evidência que denunciou:** o PNG do C2, olhado depois do render: o canto inferior estava em branco.
 - **Correção:** a explicação virou uma nota solta (`note as`), declarada antes do `SHOW_LEGEND()`. No render seguinte as duas aparecem. O `-checkonly` prova que o arquivo compila, não que o que foi escrito chega à imagem.
+
+### 39. Chamada real que faltava no C3 (2026-12-15, subagente do C4; pego pelo subagente de revisão)
+
+- **O que aconteceu:** o C3 dizia que só o middleware e o login da API falam com a tenancy. Os controllers do painel e da API também leem a clínica do contexto, pelo método `tenant()` da classe base. A IA tinha visto esse método ao ler os controllers e deixou a relação de fora.
+- **Evidência que denunciou:** `app/Http/Controllers/Controller.php:17` e quem o chama: `app/Http/Controllers/AgendaController.php:22`, `app/Http/Controllers/AgendamentoController.php:31`, `app/Http/Controllers/PacienteController.php:43`, `app/Http/Controllers/Api/V1/HorarioController.php:17` e `app/Http/Controllers/Api/V1/AgendamentoController.php:58`.
+- **Correção:** entrou a relação do painel com a tenancy, e a da API passou a dizer que define a clínica no login e a lê nas demais rotas.
+
+### 40. Rótulo que deixava de fora uma trava que o próprio HLD lista como risco (2026-12-15, subagente do C4; pego pelo subagente de revisão)
+
+- **O que aconteceu:** no C2 e no C3, a relação do agendador com o `redis` falava só da trava de cada lembrete e do job na fila. O agendamento do comando também grava uma trava no cache, que é o Redis; é a trava do risco 15 do HLD.
+- **Evidência que denunciou:** `app/Console/Kernel.php:15` (`withoutOverlapping()`), `config/cache.php:18` (o cache padrão é o Redis) e o HLD, que descreve essa trava na lista de riscos.
+- **Correção:** o rótulo das duas relações passou a citar a trava do comando agendado e a de cada lembrete.
+
+### 41. Conferência dos serviços do compose que só olhava um sentido (2026-12-15, subagente do C4; pego pelo subagente de revisão)
+
+- **O que aconteceu:** a conferência nova do script perguntava se cada serviço do compose era container do C2, e não o contrário: um container inventado no C2 passava. Na mesma revisão: nenhuma conferência olhava as versões, e uma relação sem tecnologia passava se tivesse outro argumento nomeado entre aspas.
+- **Evidência que denunciou:** os erros plantados pela revisão, repetidos aqui contra o script do commit `f6a9224`: um container de busca inventado, "PostgreSQL 15.2" e uma relação só com `$tags`; o script terminava com código 0.
+- **Correção:** os containers do C2 têm de ser exatamente os serviços do compose; as versões vêm das imagens do compose e do `docker/Dockerfile`; só o segundo texto posicional ou um `$techn` conta como tecnologia. Os três casos passaram a ser acusados.
